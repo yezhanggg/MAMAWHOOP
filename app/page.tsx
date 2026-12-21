@@ -78,6 +78,7 @@ function Stat({ label, value, unit }: { label: string; value: string; unit?: str
 }
 
 function Ring({
+  onClick,
   href,
   label,
   text,
@@ -85,6 +86,7 @@ function Ring({
   fraction,
   kind,
 }: {
+  onClick?: () => void;
   href: string;
   label: string;
   text: string;
@@ -96,7 +98,18 @@ function Ring({
   const c = 2 * Math.PI * r;
   const f = Math.max(0, Math.min(1, fraction));
   return (
-    <a className="ring-link" href={href} aria-label={`${label} ${text}${unit ?? ""}`}>
+    <a
+      className="ring-link"
+      href={href}
+      aria-label={`${label} ${text}${unit ?? ""}`}
+      onClick={
+        onClick &&
+        ((e) => {
+          e.preventDefault();
+          onClick();
+        })
+      }
+    >
       <div className="ring">
         <svg viewBox="0 0 128 128" aria-hidden="true">
           <circle cx="64" cy="64" r={r} className="ring-track" />
@@ -122,7 +135,7 @@ function Ring({
 }
 
 /** The three circles at the top: sleep, recovery, strain. */
-function Rings({ data }: { data: Dashboard }) {
+function Rings({ data, onSleep }: { data: Dashboard; onSleep: () => void }) {
   const sleep = data.sleep?.state === "scored" ? data.sleep.performance : null;
   const rec = data.recovery.state === "scored" ? data.recovery.score : null;
   const strain = data.strain.state === "scored" ? data.strain.strain : null;
@@ -130,6 +143,7 @@ function Rings({ data }: { data: Dashboard }) {
     <section className="rings" aria-label="今日概览">
       <Ring
         href="#sleep"
+        onClick={onSleep}
         label="睡眠"
         text={sleep === null ? "—" : String(Math.round(sleep))}
         unit="%"
@@ -427,6 +441,13 @@ function HistoryCard({ data }: { data: Dashboard }) {
 
 /* ---------- page ---------- */
 
+type Tab = "today" | "sleep" | "week";
+const TABS: { id: Tab; label: string; icon: string }[] = [
+  { id: "today", label: "今天", icon: "M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.400M17 17l1.400 1.400M5.600 18.400 7 17M17 7l1.400-1.400M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z" },
+  { id: "sleep", label: "睡眠", icon: "M20 14.500A8 8 0 0 1 9.500 4a8 8 0 1 0 10.500 10.500z" },
+  { id: "week", label: "7天", icon: "M5 20v-6M12 20V5M19 20v-9" },
+];
+
 type View = "loading" | "ready" | "login" | "setup";
 
 const LOGIN_ERRORS: Record<string, string> = {
@@ -445,6 +466,7 @@ export default function Page() {
   const [error, setError] = useState<string | null>(null);
   const [loginError, setLoginError] = useState<string | null>(null);
   const [big, setBig] = useState(false);
+  const [tab, setTab] = useState<Tab>("today");
   const busy = useRef(false);
   const lastLoad = useRef(0);
 
@@ -516,6 +538,11 @@ export default function Page() {
     document.documentElement.dataset.big = big ? "1" : "0";
   }, [big]);
 
+  const switchTab = (t: Tab) => {
+    setTab(t);
+    window.scrollTo({ top: 0 });
+  };
+
   const toggleBig = () => {
     setBig((b) => {
       window.localStorage.setItem("mw_big", b ? "0" : "1");
@@ -583,12 +610,16 @@ export default function Page() {
 
       {data && (
         <>
-          <Rings data={data} />
-          <RecoveryCard data={data} />
-          <StrainCard data={data} />
-          <SleepCard data={data} />
-          <WorkoutCard data={data} />
-          <HistoryCard data={data} />
+          {tab === "today" && (
+            <>
+              <Rings data={data} onSleep={() => switchTab("sleep")} />
+              <RecoveryCard data={data} />
+              <StrainCard data={data} />
+              <WorkoutCard data={data} />
+            </>
+          )}
+          {tab === "sleep" && <SleepCard data={data} />}
+          {tab === "week" && <HistoryCard data={data} />}
         </>
       )}
 
@@ -605,10 +636,27 @@ export default function Page() {
           </form>
         )}
       </footer>
-      <div className="refresh-dock">
-        <button className="button refresh" onClick={() => load(true)} disabled={refreshing}>
-          {refreshing ? <span className="spinner" /> : <span className="refresh-icon" aria-hidden="true">↻</span>}
-          {refreshing ? "正在刷新…" : "刷新"}
+      <div className="dock">
+        <nav className="seg" aria-label="页面">
+          {TABS.map((t) => (
+            <button
+              key={t.id}
+              className={`seg-item${tab === t.id ? " active" : ""}`}
+              aria-current={tab === t.id ? "page" : undefined}
+              onClick={() => switchTab(t.id)}
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d={t.icon} />
+              </svg>
+              {t.label}
+            </button>
+          ))}
+        </nav>
+        <button className="seg seg-refresh" onClick={() => load(true)} disabled={refreshing} aria-label="刷新数据">
+          <svg viewBox="0 0 24 24" aria-hidden="true" className={refreshing ? "spin" : ""}>
+            <path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5" />
+          </svg>
+          刷新
         </button>
       </div>
     </main>

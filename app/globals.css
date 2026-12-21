@@ -669,3 +669,84 @@ html {
   border-color: rgba(255, 255, 255, 0.35);
   border-top-color: #fff;
 }
+
+/* Bottom bar: light capsule with a black pill for the current tab */
+.dock {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 10;
+  display: flex;
+  justify-content: center;
+  gap: 0.6rem;
+  padding: 0 0.8rem calc(1rem + env(safe-area-inset-bottom));
+  pointer-events: none;
+}
+.seg {
+  pointer-events: auto;
+  display: flex;
+  background: #d1d1d1;
+  border: 0;
+  border-radius: 999px;
+  padding: 0.3rem;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.6);
+}
+.seg-item,
+.seg-refresh {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  font: inherit;
+  font-size: 1.05rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.seg-item {
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #7c7c7c;
+  min-height: 3rem;
+  padding: 0 1rem;
+}
+.seg-item.active {
+  background: #111111;
+  color: #ffffff;
+}
+.seg-refresh {
+  color: #111111;
+  min-height: 3.6rem;
+  padding: 0 1.2rem;
+}
+.seg-refresh:disabled {
+  color: #555555;
+}
+.seg svg {
+  width: 1.25rem;
+  height: 1.25rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.seg svg.spin {
+  animation: spin 0.8s linear infinite;
+}
+:root[data-big="1"] .seg-item {
+  padding: 0 0.7rem;
+  font-size: 0.9rem;
+}
+:root[data-big="1"] .seg-refresh {
+  padding: 0 0.8rem;
+  font-size: 0.9rem;
+}
+.banner {
+  margin: 0.8rem 0;
+}
+.date span {
+  white-space: nowrap;
+}

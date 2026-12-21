@@ -16,7 +16,7 @@ A 「大字」 button makes all text bigger, and the choice is remembered.
 
 ## Refreshing
 
-- The round **刷新** button floats at the bottom of the screen and fetches the newest data from Whoop straight away.
+- A bar at the bottom of the screen switches between 今天, 睡眠 and 7天. The **刷新** button sits next to it and fetches the newest data from Whoop straight away.
 - The page also refreshes by itself when it is opened, when she switches back to it, and every 3 minutes while it stays open.
 - The data comes from Whoop's servers, not from the band. If numbers look old, she should open the
   **Whoop app** first so the band syncs, then tap 刷新. The page reminds her of this.
