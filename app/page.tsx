@@ -83,27 +83,81 @@ function Stat({ label, value, unit }: { label: string; value: string; unit?: str
   );
 }
 
-function Ring({ score, level }: { score: number; level: Level }) {
-  const r = 54;
+function Ring({
+  href,
+  label,
+  text,
+  unit,
+  fraction,
+  kind,
+}: {
+  href: string;
+  label: string;
+  text: string;
+  unit?: string;
+  fraction: number;
+  kind: string;
+}) {
+  const r = 56;
   const c = 2 * Math.PI * r;
+  const f = Math.max(0, Math.min(1, fraction));
   return (
-    <div className="ring" role="img" aria-label={`恢复分数 ${score}%`}>
-      <svg viewBox="0 0 128 128">
-        <circle cx="64" cy="64" r={r} className="ring-track" />
-        <circle
-          cx="64"
-          cy="64"
-          r={r}
-          className={`ring-value level-${level}`}
-          strokeDasharray={`${(score / 100) * c} ${c}`}
-          transform="rotate(-90 64 64)"
-        />
-      </svg>
-      <div className="ring-number">
-        {score}
-        <span>%</span>
+    <a className="ring-link" href={href} aria-label={`${label} ${text}${unit ?? ""}`}>
+      <div className="ring">
+        <svg viewBox="0 0 128 128" aria-hidden="true">
+          <circle cx="64" cy="64" r={r} className="ring-track" />
+          {f > 0 && (
+            <circle
+              cx="64"
+              cy="64"
+              r={r}
+              className={`ring-value ${kind}`}
+              strokeDasharray={`${f * c} ${c}`}
+              transform="rotate(-90 64 64)"
+            />
+          )}
+        </svg>
+        <div className="ring-number">
+          {text}
+          {unit && text !== "—" && <span>{unit}</span>}
+        </div>
       </div>
-    </div>
+      <div className="ring-label">{label} ›</div>
+    </a>
+  );
+}
+
+/** The three circles at the top: sleep, recovery, strain. */
+function Rings({ data }: { data: Dashboard }) {
+  const sleep = data.sleep?.state === "scored" ? data.sleep.performance : null;
+  const rec = data.recovery.state === "scored" ? data.recovery.score : null;
+  const strain = data.strain.state === "scored" ? data.strain.strain : null;
+  return (
+    <section className="rings" aria-label="今日概览">
+      <Ring
+        href="#sleep"
+        label="睡眠"
+        text={sleep === null ? "—" : String(Math.round(sleep))}
+        unit="%"
+        fraction={(sleep ?? 0) / 100}
+        kind="sleep"
+      />
+      <Ring
+        href="#recovery"
+        label="恢复"
+        text={rec === null ? "—" : String(rec)}
+        unit="%"
+        fraction={(rec ?? 0) / 100}
+        kind={rec === null ? "sleep" : `level-${recoveryLevel(rec)}`}
+      />
+      <Ring
+        href="#strain"
+        label="活动量"
+        text={strain === null ? "—" : strain.toFixed(1)}
+        fraction={(strain ?? 0) / 21}
+        kind="strain"
+      />
+    </section>
   );
 }
 
@@ -118,18 +172,19 @@ function RecoveryCard({ data }: { data: Dashboard }) {
   const scored = r.state === "scored" && r.score !== null;
   const level = scored ? recoveryLevel(r.score!) : null;
   return (
-    <section className="card">
+    <section className="card" id="recovery">
       <h2>今日恢复</h2>
       {scored && level ? (
         <>
           {!r.isToday && <p className="note">今天的恢复还没算出来，下面是上一次的结果。</p>}
-          <div className="hero">
-            <Ring score={r.score!} level={level} />
-            <div className="hero-text">
-              <div className={`badge level-${level}`}>{RECOVERY_TEXT[level].label}</div>
-              <p>{RECOVERY_TEXT[level].advice}</p>
+          <div className="big-row">
+            <div className="big-number">
+              {r.score}
+              <span> %</span>
             </div>
+            <div className={`badge level-${level}`}>{RECOVERY_TEXT[level].label}</div>
           </div>
+          <p className="verdict">{RECOVERY_TEXT[level].advice}</p>
           {r.calibrating && <p className="note">手环还在熟悉您的身体，头几天的数字仅供参考。</p>}
           <div className="stats">
             <Stat label="静息心率" value={show(r.restingHeartRate)} unit="次/分" />
@@ -172,7 +227,7 @@ function StrainCard({ data }: { data: Dashboard }) {
   const s = data.strain;
   const scored = s.state === "scored" && s.strain !== null;
   return (
-    <section className="card">
+    <section className="card" id="strain">
       <h2>今日活动量</h2>
       {scored ? (
         <>
@@ -230,7 +285,7 @@ function SleepCard({ data }: { data: Dashboard }) {
   const scored = s && s.state === "scored" && s.totalMin !== null;
   const verdict = s ? sleepText(s) : null;
   return (
-    <section className="card">
+    <section className="card" id="sleep">
       <h2>昨晚睡眠</h2>
       {s && scored ? (
         <>
@@ -313,7 +368,7 @@ function WorkoutRow({ w }: { w: WorkoutData }) {
 
 function WorkoutCard({ data }: { data: Dashboard }) {
   return (
-    <section className="card">
+    <section className="card" id="workouts">
       <h2>今天的运动</h2>
       {data.workouts.length > 0 ? (
         <ul className="workouts">
@@ -482,26 +537,34 @@ export default function Page() {
         </button>
       </header>
 
-      <div className="refresh-bar">
-        <button className="button refresh" onClick={() => load(true)} disabled={refreshing}>
-          {refreshing ? <span className="spinner" /> : <span className="refresh-icon" aria-hidden="true">↻</span>}
-          {refreshing ? "正在刷新…" : "刷新"}
-        </button>
-        <p className="updated" aria-live="polite">
-          {justRefreshed ? "✓ 已经是最新数据" : data ? `更新于 ${localClock(new Date(data.fetchedAt))}` : ""}
-        </p>
-      </div>
-
       {demo && <p className="banner">这是示例数据，不是真实数据。</p>}
       {error && <p className="banner error">{error}</p>}
 
       {data && (
         <>
+          <Rings data={data} />
+          <div className="refresh-bar">
+            <button className="button refresh" onClick={() => load(true)} disabled={refreshing}>
+              {refreshing ? <span className="spinner" /> : <span className="refresh-icon" aria-hidden="true">↻</span>}
+              {refreshing ? "正在刷新…" : "刷新"}
+            </button>
+            <p className="updated" aria-live="polite">
+              {justRefreshed ? "✓ 已经是最新数据" : data ? `更新于 ${localClock(new Date(data.fetchedAt))}` : ""}
+            </p>
+          </div>
           <RecoveryCard data={data} />
           <StrainCard data={data} />
           <SleepCard data={data} />
           <WorkoutCard data={data} />
         </>
+      )}
+
+      {!data && (
+        <div className="refresh-bar">
+          <button className="button refresh" onClick={() => load(true)} disabled={refreshing}>
+            {refreshing ? "正在刷新…" : "刷新"}
+          </button>
+        </div>
       )}
 
       <footer className="foot">
