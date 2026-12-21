@@ -65,15 +65,6 @@ function sleepText(s: SleepData): string | null {
 
 /* ---------- small pieces ---------- */
 
-function Explain({ children }: { children: React.ReactNode }) {
-  return (
-    <details className="explain">
-      <summary>这是什么意思？</summary>
-      <div className="explain-body">{children}</div>
-    </details>
-  );
-}
-
 function Stat({ label, value, unit }: { label: string; value: string; unit?: string }) {
   return (
     <div className="stat">
@@ -203,25 +194,6 @@ function RecoveryCard({ data }: { data: Dashboard }) {
       ) : (
         <Pending>还没有恢复数据。戴着手环睡一晚，第二天早上就有了。</Pending>
       )}
-      <Explain>
-        <p>
-          <b>恢复分数</b>表示身体今天准备得怎么样，满分 100%。
-          <b className="t-good">绿色（67 以上）</b>很好，<b className="t-ok">黄色（34–66）</b>一般，
-          <b className="t-low">红色（33 以下）</b>要多休息。
-        </p>
-        <p>
-          <b>静息心率</b>：睡觉时心脏每分钟跳几下。比平时低一点通常是好事。
-        </p>
-        <p>
-          <b>心率变异 HRV</b>：数字越高，说明身体越放松、恢复越好。每个人不一样，只要和自己平时比就行。
-        </p>
-        <p>
-          <b>血氧</b>：血液里的氧气含量，一般在 95% 以上。
-        </p>
-        <p>
-          <b>皮肤温度</b>：睡觉时手腕皮肤的温度，会比体温低几度，这是正常的。主要看和自己平时比有没有明显升高。
-        </p>
-      </Explain>
     </section>
   );
 }
@@ -258,19 +230,6 @@ function StrainCard({ data }: { data: Dashboard }) {
       ) : (
         <Pending>今天还没有活动数据。</Pending>
       )}
-      <Explain>
-        <p>
-          <b>活动量</b>是 Whoop 根据心率算出来的，从 0 到 21。走路、做家务、运动都会让它升高，一天里只会越来越高。
-        </p>
-        <p>10 以下算轻松，10–14 适中，14 以上就是比较累的一天了。恢复分数低的那天，活动量低一点比较好。</p>
-        <p>
-          <b>消耗热量</b>是今天到现在为止身体一共消耗的能量（包括什么都不做时的消耗）。
-        </p>
-        <p>
-          <b>今日最高心率</b>是今天心跳最快的时候每分钟跳了几下。<b>个人最高心率</b>是 Whoop
-          估计您的心脏最快能跳到多少，平时活动不需要接近这个数字。
-        </p>
-      </Explain>
     </section>
   );
 }
@@ -362,31 +321,6 @@ function SleepCard({ data }: { data: Dashboard }) {
           {data.naps.map((n) => `${clock(n.start, n.tz)} 睡了 ${duration(n.totalMin)}`).join("，")}
         </p>
       )}
-      <Explain>
-        <p>
-          <b>睡眠时间</b>是真正睡着的时间，不算躺在床上醒着的时间。
-        </p>
-        <p>
-          <b>深睡</b>让身体恢复体力，<b>做梦期</b>（快速眼动睡眠）帮助大脑休息和记忆，<b>浅睡</b>
-          占的时间最多，这都是正常的。
-        </p>
-        <p>
-          <b>身体需要</b>是 Whoop 估计您昨晚应该睡多久。<b>睡眠达标</b>就是实际睡的时间占它的百分之几，85%
-          以上就不错。
-        </p>
-        <p>
-          <b>睡眠效率</b>：躺在床上的时间里，有百分之几是真正睡着的。
-        </p>
-        <p>
-          <b>睡眠规律</b>：最近几天上床和起床的时间是不是差不多。每天时间越固定，分数越高，对身体越好。
-        </p>
-        <p>
-          <b>睡眠周期</b>：一晚上从浅睡到深睡再到做梦，算一个周期，一般一晚有三到五个。
-        </p>
-        <p>
-          <b>夜里醒动</b>：夜里短暂醒来或翻身的次数，十次上下很常见，自己通常不记得。
-        </p>
-      </Explain>
     </section>
   );
 }
@@ -432,13 +366,6 @@ function WorkoutCard({ data }: { data: Dashboard }) {
       ) : (
         <Pending>今天还没有记录到运动。出去走一走吧。</Pending>
       )}
-      <Explain>
-        <p>这里是手环今天记录到的每一次运动：做了多久、消耗了多少热量、运动时的心率，以及这次运动的活动量。</p>
-        <p>
-          <b>强度</b>是按心率分的：心跳越快，强度越高。大部分时间在「轻松」和「中等」就很好。
-        </p>
-        <p>运动持续十几分钟以上、心率明显升高时，手环一般会自动记录，也可以在 Whoop 应用里手动开始。</p>
-      </Explain>
     </section>
   );
 }
@@ -494,13 +421,6 @@ function HistoryCard({ data }: { data: Dashboard }) {
       ) : (
         <Pending>还没有过去几天的数据。</Pending>
       )}
-      <Explain>
-        <p>
-          这里是最近七天每天的恢复分数、晚上睡了多久、当天的活动量，最下面一行是这几天的平均数。睡眠一栏写的是「小时:分钟」，比如
-          6:52 就是 6 小时 52 分。
-        </p>
-        <p>不用太在意某一天的高低，主要看这一周大体上是不是平稳。如果恢复连续好几天都是红色，就要多休息了。</p>
-      </Explain>
     </section>
   );
 }
@@ -648,7 +568,10 @@ export default function Page() {
       <header className="top">
         <div>
           <h1>{data?.name ? `${data.name}，您好` : "您好"}</h1>
-          <p className="date">{todayText()}</p>
+          <p className="date">
+            {todayText()}
+            {data && <span aria-live="polite"> · {justRefreshed ? "✓ 已更新" : `更新于 ${localClock(new Date(data.fetchedAt))}`}</span>}
+          </p>
         </div>
         <button className="chip" onClick={toggleBig} aria-pressed={big}>
           {big ? "标准字" : "大字"}
@@ -683,12 +606,9 @@ export default function Page() {
         )}
       </footer>
       <div className="refresh-dock">
-        <p className="updated" aria-live="polite">
-          {justRefreshed ? "✓ 已经是最新数据" : data ? `上次更新 ${localClock(new Date(data.fetchedAt))}` : "还没有数据"}
-        </p>
         <button className="button refresh" onClick={() => load(true)} disabled={refreshing}>
           {refreshing ? <span className="spinner" /> : <span className="refresh-icon" aria-hidden="true">↻</span>}
-          {refreshing ? "正在刷新…" : "刷新数据"}
+          {refreshing ? "正在刷新…" : "刷新"}
         </button>
       </div>
     </main>
