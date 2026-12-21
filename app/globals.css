@@ -761,3 +761,359 @@ html {
   text-align: right;
   overflow-wrap: anywhere;
 }
+
+/* ---------- charts ---------- */
+:root {
+  --c-blue: #338ced;
+  --c-orange: #e76624;
+  --c-aqua: #00a888;
+  --c-neutral: #6b6b70;
+  --s-good: #0aac23;
+  --s-ok: #fbb315;
+  --s-low: #dc3c3d;
+  --axis: #47474a;
+}
+.card h3 {
+  margin: 1.2rem 0 0.5rem;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+.chart {
+  margin-top: 0.8rem;
+}
+
+/* one colour per meaning */
+.sleep,
+.strain,
+.light,
+.rhr,
+.hrv,
+.recovery {
+  --mark: var(--c-blue);
+}
+.deep {
+  --mark: var(--c-orange);
+}
+.rem {
+  --mark: var(--c-aqua);
+}
+.awake {
+  --mark: var(--c-neutral);
+}
+.tone-good {
+  --mark: var(--s-good);
+}
+.tone-ok {
+  --mark: var(--s-ok);
+}
+.tone-low {
+  --mark: var(--s-low);
+}
+.zone-0 {
+  --mark: #1757ac;
+}
+.zone-1 {
+  --mark: #2370cd;
+}
+.zone-2 {
+  --mark: #338ced;
+}
+.zone-3 {
+  --mark: #6aabf1;
+}
+.zone-4 {
+  --mark: #9dc8f7;
+}
+.zone-5 {
+  --mark: #cce3fd;
+}
+.meter-fill.sleep,
+.meter-fill.strain {
+  background: var(--mark);
+}
+.swatch {
+  display: inline-block;
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 3px;
+  background: var(--mark);
+  margin-right: 0.4rem;
+  flex: none;
+}
+
+/* columns */
+.cols {
+  position: relative;
+  display: flex;
+  gap: 2px;
+  height: 9.5rem;
+  border-bottom: 1px solid var(--axis);
+}
+.col {
+  flex: 1;
+  min-width: 0;
+  padding-top: 1.5rem;
+}
+.col-plot {
+  position: relative;
+  height: 100%;
+}
+.col-bar {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: min(100%, 24px);
+  transform: translateX(-50%);
+  min-height: 2px;
+  border-radius: 4px 4px 0 0;
+  background: var(--mark);
+}
+.col-val {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  padding-bottom: 0.2rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.cols-ref {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 1.5px dashed var(--muted);
+  z-index: 1;
+  pointer-events: none;
+}
+.ref-key {
+  display: inline-block;
+  width: 1.2rem;
+  border-top: 1.5px dashed var(--muted);
+  vertical-align: middle;
+  margin-right: 0.4rem;
+}
+.axis {
+  display: flex;
+  gap: 2px;
+  margin-top: 0.35rem;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+.axis span {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+  white-space: nowrap;
+}
+.axis .now {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+/* line */
+.line-plot {
+  position: relative;
+  height: 5.5rem;
+  margin: 1.6rem 0 2.2rem;
+}
+.line-plot svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.line {
+  fill: none;
+  stroke: var(--mark);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.line-area {
+  fill: var(--mark);
+  opacity: 0.1;
+}
+.dot {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  margin: 0 0 -6px -6px;
+  border-radius: 50%;
+  background: var(--mark);
+  border: 2px solid var(--card);
+}
+.dot-val {
+  position: absolute;
+  left: 50%;
+  bottom: 100%;
+  transform: translateX(-50%);
+  padding-bottom: 0.25rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.dot-val.below {
+  bottom: auto;
+  top: 100%;
+  padding: 0.25rem 0 0;
+}
+
+/* split bar + legend */
+.split {
+  display: flex;
+  gap: 2px;
+  height: 28px;
+}
+.split-part {
+  flex-basis: 0;
+  min-width: 4px;
+  border-radius: 4px;
+  background: var(--mark);
+  color: #fff;
+  font-size: 0.8rem;
+  font-weight: 600;
+  line-height: 28px;
+  padding-left: 0.4rem;
+  white-space: nowrap;
+  overflow: visible;
+}
+.legend-list {
+  list-style: none;
+  margin: 0.7rem 0 0;
+  padding: 0;
+}
+.legend-list li {
+  display: flex;
+  align-items: center;
+  padding: 0.3rem 0;
+  font-size: 1.05rem;
+}
+.legend-name {
+  flex: 1;
+  color: var(--muted);
+}
+.legend-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 1rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.legend-row span {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+}
+.chart-note {
+  margin-top: 0.8rem;
+}
+
+/* zones */
+.zones {
+  margin-top: 0.6rem;
+}
+.zone-bar {
+  display: flex;
+  gap: 2px;
+  height: 8px;
+}
+.zone-bar span {
+  flex-basis: 0;
+  min-width: 3px;
+  border-radius: 999px;
+  background: var(--mark);
+}
+.zone-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 0.9rem;
+  margin-top: 0.4rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.zone-legend > span {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+}
+
+/* sleep goal */
+.goal {
+  margin-top: 0.8rem;
+}
+.goal-text {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.8rem;
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+.goal-text span:last-child {
+  white-space: nowrap;
+}
+
+/* trend cards */
+.trend-head {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+}
+.trend-number {
+  font-size: 1.9rem;
+  font-weight: 700;
+}
+.trend-caption {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+/* workouts */
+.mini-stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.4rem;
+  margin-top: 0.6rem;
+}
+.mini-stats div {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.mini-stats b {
+  font-size: 1.1rem;
+  white-space: nowrap;
+}
+.mini-stats span {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+.workout {
+  padding: 1rem 0;
+}
+.workout .workout-detail {
+  margin-top: 0.5rem;
+  font-size: 0.9rem;
+}
+
+/* table view */
+.table-view summary {
+  cursor: pointer;
+  color: var(--muted);
+  font-weight: 600;
+}
+.table-view .day-table {
+  margin-top: 0.8rem;
+}
+.day-table.five .day-row {
+  grid-template-columns: 5.6em repeat(5, minmax(0, 1fr));
+  font-size: 0.9rem;
+}
+:root[data-big="1"] .day-table.five .day-row {
+  font-size: 0.72rem;
+}
+:root[data-big="1"] .mini-stats {
+  grid-template-columns: repeat(2, 1fr);
+}

@@ -8,7 +8,7 @@ A big-text web page, in Simplified Chinese, that shows your mom's real Whoop dat
 | 今日活动量 | Strain (0–21), calories in 千卡, average and max heart rate |
 | 昨晚睡眠 | Total sleep, bedtime and wake time, a bar per sleep stage, sleep needed, performance, efficiency, breathing rate, disturbances, and today's naps |
 | 今天的运动 | Today's workouts with sport names translated, strain, heart rate, distance, climb and time in each intensity zone |
-| 最近 7 天 | Recovery, sleep and strain for each of the last 7 days, with averages |
+| 最近 7 天 | Charts of recovery, sleep, strain, resting heart rate and HRV for the last 7 days, with averages, plus a table of all the numbers and her profile |
 
 A 「大字」 button makes all text bigger, and the choice is remembered.
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { ColumnChart, LineChart, Meter, SplitBar, ZoneBar, type Point } from "./charts";
 import { sportName } from "@/lib/sports";
 import type { ApiResponse, Dashboard, DayData, SleepData, WorkoutData } from "@/lib/types";
 
@@ -227,9 +228,7 @@ function StrainCard({ data }: { data: Dashboard }) {
             </div>
             <div className="badge neutral">{strainText(s.strain!)}</div>
           </div>
-          <div className="meter" aria-hidden="true">
-            <div className="meter-fill strain" style={{ width: `${Math.min(100, (s.strain! / 21) * 100)}%` }} />
-          </div>
+          <Meter value={s.strain!} target={21} kind="strain" />
           <div className="stats">
             <Stat label="消耗热量" value={show(s.kcal)} unit="千卡" />
             <Stat label="平均心率" value={show(s.avgHeartRate)} unit="次/分" />
@@ -249,21 +248,6 @@ function StrainCard({ data }: { data: Dashboard }) {
   );
 }
 
-function StageBar({ label, min, total, kind }: { label: string; min: number | null; total: number; kind: string }) {
-  const pct = min === null || total === 0 ? 0 : Math.min(100, (min / total) * 100);
-  return (
-    <div className="stage">
-      <div className="stage-head">
-        <span>{label}</span>
-        <span className="stage-value">{duration(min)}</span>
-      </div>
-      <div className="meter" aria-hidden="true">
-        <div className={`meter-fill ${kind}`} style={{ width: `${pct}%` }} />
-      </div>
-    </div>
-  );
-}
-
 function SleepCard({ data }: { data: Dashboard }) {
   const s = data.sleep;
   const scored = s && s.state === "scored" && s.totalMin !== null;
@@ -279,16 +263,25 @@ function SleepCard({ data }: { data: Dashboard }) {
           <p className="times">
             {clock(s.start, s.tz)} 上床 → {clock(s.end, s.tz)} 起床
           </p>
-          <p className="verdict">
-            {s.neededMin !== null && <>身体需要睡 <b>{duration(s.neededMin)}</b>。</>}
-            {verdict}
-          </p>
-          <div className="stages">
-            <StageBar label="浅睡" min={s.lightMin} total={s.inBedMin ?? 0} kind="light" />
-            <StageBar label="深睡" min={s.deepMin} total={s.inBedMin ?? 0} kind="deep" />
-            <StageBar label="做梦期" min={s.remMin} total={s.inBedMin ?? 0} kind="rem" />
-            <StageBar label="醒着" min={s.awakeMin} total={s.inBedMin ?? 0} kind="awake" />
-          </div>
+          {s.neededMin !== null && s.neededMin > 0 && (
+            <div className="goal">
+              <Meter value={s.totalMin ?? 0} target={s.neededMin} kind="sleep" />
+              <div className="goal-text">
+                <span>{verdict}</span>
+                <span>需要 {duration(s.neededMin)}</span>
+              </div>
+            </div>
+          )}
+          <h3>睡眠阶段</h3>
+          <SplitBar
+            name="睡眠阶段"
+            parts={[
+              { name: "浅睡", value: s.lightMin ?? 0, display: duration(s.lightMin), kind: "light" },
+              { name: "深睡", value: s.deepMin ?? 0, display: duration(s.deepMin), kind: "deep" },
+              { name: "做梦期", value: s.remMin ?? 0, display: duration(s.remMin), kind: "rem" },
+              { name: "醒着", value: s.awakeMin ?? 0, display: duration(s.awakeMin), kind: "awake" },
+            ]}
+          />
           <div className="stats">
             <Stat label="睡眠达标" value={show(s.performance)} unit="%" />
             <Stat label="睡眠效率" value={show(s.efficiency)} unit="%" />
@@ -301,6 +294,7 @@ function SleepCard({ data }: { data: Dashboard }) {
             在床上一共 {duration(s.inBedMin)}。
             {s.noDataMin !== null && s.noDataMin > 0 && `其中 ${duration(s.noDataMin)} 手环没有记录到数据。`}
           </p>
+          {s.needBaselineMin !== null && <h3>身体需要的睡眠</h3>}
           {s.needBaselineMin !== null && (
             <ul className="rows" aria-label="身体需要的睡眠是怎么算的">
               <li>
@@ -346,17 +340,10 @@ function SleepCard({ data }: { data: Dashboard }) {
 const ZONE_NAMES = ["很轻松", "轻松", "中等", "有点累", "很累", "极限"];
 
 function WorkoutRow({ w }: { w: WorkoutData }) {
-  const parts = [duration(w.durationMin)];
-  if (w.kcal !== null) parts.push(`${w.kcal} 千卡`);
-  if (w.avgHeartRate !== null) parts.push(`平均心率 ${w.avgHeartRate}`);
-  if (w.maxHeartRate !== null) parts.push(`最高心率 ${w.maxHeartRate}`);
-  if (w.strain !== null) parts.push(`活动量 ${w.strain.toFixed(1)}`);
-  if (w.distanceMeter !== null && w.distanceMeter >= 100) parts.push(`${(w.distanceMeter / 1000).toFixed(1)} 公里`);
-  if (w.altitudeGainMeter !== null && w.altitudeGainMeter >= 5) parts.push(`爬升 ${Math.round(w.altitudeGainMeter)} 米`);
-  const zones = (w.zonesMin ?? [])
-    .map((m, i) => ({ m, name: ZONE_NAMES[i] }))
-    .filter((z) => z.m >= 1)
-    .map((z) => `${z.name} ${duration(z.m)}`);
+  const extra: string[] = [];
+  if (w.maxHeartRate !== null) extra.push(`最高心率 ${w.maxHeartRate}`);
+  if (w.distanceMeter !== null && w.distanceMeter >= 100) extra.push(`${(w.distanceMeter / 1000).toFixed(1)} 公里`);
+  if (w.altitudeGainMeter !== null && w.altitudeGainMeter >= 5) extra.push(`爬升 ${Math.round(w.altitudeGainMeter)} 米`);
   return (
     <li className="workout">
       <div className="workout-head">
@@ -365,8 +352,26 @@ function WorkoutRow({ w }: { w: WorkoutData }) {
           {clock(w.start, w.tz)}–{clock(w.end, w.tz)}
         </span>
       </div>
-      <div className="workout-detail">{parts.join(" · ")}</div>
-      {zones.length > 0 && <div className="workout-detail">强度：{zones.join(" · ")}</div>}
+      <div className="mini-stats">
+        <div>
+          <b>{duration(w.durationMin)}</b>
+          <span>时长</span>
+        </div>
+        <div>
+          <b>{show(w.kcal)}</b>
+          <span>千卡</span>
+        </div>
+        <div>
+          <b>{show(w.avgHeartRate)}</b>
+          <span>平均心率</span>
+        </div>
+        <div>
+          <b>{w.strain === null ? "—" : w.strain.toFixed(1)}</b>
+          <span>活动量</span>
+        </div>
+      </div>
+      {extra.length > 0 && <div className="workout-detail">{extra.join(" · ")}</div>}
+      {w.zonesMin && <ZoneBar zones={w.zonesMin} names={ZONE_NAMES} />}
     </li>
   );
 }
@@ -394,80 +399,142 @@ function dayLabel(d: DayData, index: number): string {
   const t = new Date(new Date(d.date).getTime() + offsetMinutes(d.tz) * 60000);
   return `周${"日一二三四五六"[t.getUTCDay()]} ${t.getUTCMonth() + 1}/${t.getUTCDate()}`;
 }
+/** Short label for a chart axis: 周二 … 昨天 今天 */
+function axisLabel(d: DayData, index: number): string {
+  if (index === 0) return "今天";
+  if (index === 1) return "昨天";
+  const t = new Date(new Date(d.date).getTime() + offsetMinutes(d.tz) * 60000);
+  return `周${"日一二三四五六"[t.getUTCDay()]}`;
+}
 
-function HistoryCard({ data }: { data: Dashboard }) {
-  const days = data.history;
-  const avg = (pick: (d: DayData) => number | null) => {
-    const v = days.map(pick).filter((n): n is number => n !== null);
-    return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null;
-  };
-  const avgRecovery = avg((d) => d.recovery);
-  const avgSleep = avg((d) => d.sleepMin);
-  const avgStrain = avg((d) => d.strain);
+function average(values: (number | null)[]): number | null {
+  const v = values.filter((n): n is number => n !== null);
+  return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null;
+}
+
+function TrendCard({
+  title,
+  headline,
+  note,
+  children,
+}: {
+  title: string;
+  headline: string;
+  note?: React.ReactNode;
+  children: React.ReactNode;
+}) {
   return (
-    <section className="card" id="history">
-      <h2>最近 7 天</h2>
-      {days.length > 0 ? (
-        <>
-          <div className="day-table" role="table">
-            <div className="day-row day-head" role="row">
-              <span role="columnheader">日期</span>
-              <span role="columnheader">恢复</span>
-              <span role="columnheader">睡眠</span>
-              <span role="columnheader">活动量</span>
-            </div>
-            {days.map((d, i) => (
-              <div className="day-row" role="row" key={d.date}>
-                <span role="cell" className="day-name">
-                  {dayLabel(d, i)}
-                </span>
-                <span role="cell" className={d.recovery === null ? "" : `t-${recoveryLevel(d.recovery)}`}>
-                  <b>{d.recovery === null ? "—" : `${d.recovery}%`}</b>
-                </span>
-                <span role="cell">{d.sleepMin === null ? "—" : shortDuration(d.sleepMin)}</span>
-                <span role="cell">{d.strain === null ? "—" : d.strain.toFixed(1)}</span>
-              </div>
-            ))}
-            <div className="day-row day-avg" role="row">
-              <span role="cell">平均</span>
-              <span role="cell">{avgRecovery === null ? "—" : `${Math.round(avgRecovery)}%`}</span>
-              <span role="cell">{avgSleep === null ? "—" : shortDuration(Math.round(avgSleep))}</span>
-              <span role="cell">{avgStrain === null ? "—" : avgStrain.toFixed(1)}</span>
-            </div>
-          </div>
-        </>
-      ) : (
-        <Pending>还没有过去几天的数据。</Pending>
-      )}
+    <section className="card">
+      <h2>{title}</h2>
+      <div className="trend-head">
+        <span className="trend-number">{headline}</span>
+        <span className="trend-caption">7 天平均</span>
+      </div>
+      {children}
+      {note && <div className="chart-note">{note}</div>}
     </section>
   );
 }
 
-function HeartHistoryCard({ data }: { data: Dashboard }) {
-  const days = data.history;
-  if (days.length === 0) return null;
+function HistoryCards({ data }: { data: Dashboard }) {
+  // oldest on the left, today on the right
+  const days = data.history.map((d, i) => ({ d, label: axisLabel(d, i) })).reverse();
+  if (days.length === 0) {
+    return (
+      <section className="card" id="history">
+        <h2>最近 7 天</h2>
+        <Pending>还没有过去几天的数据。</Pending>
+      </section>
+    );
+  }
+  const series = (pick: (d: DayData) => number | null, fmt: (n: number) => string, tone?: (n: number) => Point["tone"]) =>
+    days.map(({ d, label }): Point => {
+      const value = pick(d);
+      return { label, value, display: value === null ? "—" : fmt(value), tone: value !== null && tone ? tone(value) : undefined };
+    });
+
+  const recovery = series((d) => d.recovery, (n) => `${n}`, recoveryLevel);
+  const sleep = series((d) => d.sleepMin, shortDuration);
+  const strain = series((d) => d.strain, (n) => n.toFixed(1));
+  const rhr = series((d) => d.restingHeartRate, (n) => `${n}`);
+  const hrv = series((d) => d.hrv, (n) => `${n}`);
+
+  const avgRecovery = average(recovery.map((p) => p.value));
+  const avgSleep = average(sleep.map((p) => p.value));
+  const avgStrain = average(strain.map((p) => p.value));
+  const avgRhr = average(rhr.map((p) => p.value));
+  const avgHrv = average(hrv.map((p) => p.value));
+  const strainMax = Math.min(21, Math.max(10, ...strain.map((p) => p.value ?? 0)) * 1.1);
+  const sleepMax = Math.max(8 * 60, ...sleep.map((p) => p.value ?? 0)) * 1.05;
+
   return (
-    <section className="card">
-      <h2>最近 7 天 · 心率和睡眠质量</h2>
-      <div className="day-table" role="table">
-        <div className="day-row day-head" role="row">
-          <span role="columnheader">日期</span>
-          <span role="columnheader">静息心率</span>
-          <span role="columnheader">心率变异</span>
-          <span role="columnheader">睡眠达标</span>
-        </div>
-        {days.map((d, i) => (
-          <div className="day-row" role="row" key={d.date}>
-            <span role="cell" className="day-name">
-              {dayLabel(d, i)}
-            </span>
-            <span role="cell">{show(d.restingHeartRate)}</span>
-            <span role="cell">{show(d.hrv)}</span>
-            <span role="cell">{d.sleepPerformance === null ? "—" : `${Math.round(d.sleepPerformance)}%`}</span>
+    <div id="history">
+      <TrendCard
+        title="恢复"
+        headline={avgRecovery === null ? "—" : `${Math.round(avgRecovery)}%`}
+        note={
+          <div className="legend-row">
+            <span><span className="swatch tone-good" aria-hidden="true" />好 67+</span>
+            <span><span className="swatch tone-ok" aria-hidden="true" />一般 34–66</span>
+            <span><span className="swatch tone-low" aria-hidden="true" />不足 0–33</span>
           </div>
-        ))}
-      </div>
-    </section>
+        }
+      >
+        <ColumnChart name="每天的恢复分数" points={recovery} max={100} kind="recovery" />
+      </TrendCard>
+
+      <TrendCard
+        title="睡眠"
+        headline={avgSleep === null ? "—" : duration(Math.round(avgSleep))}
+        note={
+          <div className="legend-row">
+            <span><span className="ref-key" aria-hidden="true" />虚线是 7 天平均 · 数字是「小时:分钟」</span>
+          </div>
+        }
+      >
+        <ColumnChart name="每晚睡眠时间" points={sleep} max={sleepMax} kind="sleep" reference={avgSleep} />
+      </TrendCard>
+
+      <TrendCard title="活动量" headline={avgStrain === null ? "—" : avgStrain.toFixed(1)}>
+        <ColumnChart name="每天的活动量" points={strain} max={strainMax} kind="strain" />
+      </TrendCard>
+
+      <TrendCard title="静息心率" headline={avgRhr === null ? "—" : `${Math.round(avgRhr)} 次/分`}>
+        <LineChart name="每天的静息心率" points={rhr} kind="rhr" />
+      </TrendCard>
+
+      <TrendCard title="心率变异 HRV" headline={avgHrv === null ? "—" : `${Math.round(avgHrv)} 毫秒`}>
+        <LineChart name="每天的心率变异" points={hrv} kind="hrv" />
+      </TrendCard>
+
+      <section className="card">
+        <details className="table-view">
+          <summary>查看全部数字</summary>
+          <div className="day-table five" role="table">
+            <div className="day-row day-head" role="row">
+              <span role="columnheader">日期</span>
+              <span role="columnheader">恢复</span>
+              <span role="columnheader">睡眠</span>
+              <span role="columnheader">活动</span>
+              <span role="columnheader">心率</span>
+              <span role="columnheader">HRV</span>
+            </div>
+            {data.history.map((d, i) => (
+              <div className="day-row" role="row" key={d.date}>
+                <span role="cell" className="day-name">
+                  {dayLabel(d, i)}
+                </span>
+                <span role="cell">{d.recovery === null ? "—" : `${d.recovery}%`}</span>
+                <span role="cell">{d.sleepMin === null ? "—" : shortDuration(d.sleepMin)}</span>
+                <span role="cell">{d.strain === null ? "—" : d.strain.toFixed(1)}</span>
+                <span role="cell">{show(d.restingHeartRate)}</span>
+                <span role="cell">{show(d.hrv)}</span>
+              </div>
+            ))}
+          </div>
+        </details>
+      </section>
+    </div>
   );
 }
 
@@ -678,8 +745,7 @@ export default function Page() {
           {tab === "sleep" && <SleepCard data={data} />}
           {tab === "week" && (
             <>
-              <HistoryCard data={data} />
-              <HeartHistoryCard data={data} />
+              <HistoryCards data={data} />
               <ProfileCard data={data} />
             </>
           )}
