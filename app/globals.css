@@ -584,7 +584,7 @@ html {
 
 /* ---- Cleaner, Apple-style pass ---- */
 .page {
-  padding-top: calc(1.5rem + env(safe-area-inset-top));
+  padding-top: calc(3.2rem + env(safe-area-inset-top));
   padding-bottom: calc(6.5rem + env(safe-area-inset-bottom));
 }
 .top {
@@ -749,4 +749,15 @@ html {
 }
 .date span {
   white-space: nowrap;
+}
+
+.rows.plain {
+  background: none;
+  padding: 0;
+  margin: 0;
+}
+.rows.plain li b {
+  white-space: normal;
+  text-align: right;
+  overflow-wrap: anywhere;
 }

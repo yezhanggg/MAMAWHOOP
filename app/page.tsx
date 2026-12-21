@@ -238,6 +238,7 @@ function StrainCard({ data }: { data: Dashboard }) {
               <Stat label="个人最高心率" value={show(s.personalMaxHeartRate)} unit="次/分" />
             )}
           </div>
+          {s.dayStart && <p className="note">这一天从昨晚 {clock(s.dayStart, s.tz)} 入睡算起。</p>}
         </>
       ) : s.state === "pending" ? (
         <Pending>正在计算中，过一会儿再点「刷新」看看。</Pending>
@@ -296,7 +297,10 @@ function SleepCard({ data }: { data: Dashboard }) {
             <Stat label="睡眠规律" value={show(s.consistency)} unit="%" />
             <Stat label="睡眠周期" value={show(s.sleepCycles)} unit="个" />
           </div>
-          <p className="note">在床上一共 {duration(s.inBedMin)}。</p>
+          <p className="note">
+            在床上一共 {duration(s.inBedMin)}。
+            {s.noDataMin !== null && s.noDataMin > 0 && `其中 ${duration(s.noDataMin)} 手环没有记录到数据。`}
+          </p>
           {s.needBaselineMin !== null && (
             <ul className="rows" aria-label="身体需要的睡眠是怎么算的">
               <li>
@@ -435,6 +439,59 @@ function HistoryCard({ data }: { data: Dashboard }) {
       ) : (
         <Pending>还没有过去几天的数据。</Pending>
       )}
+    </section>
+  );
+}
+
+function HeartHistoryCard({ data }: { data: Dashboard }) {
+  const days = data.history;
+  if (days.length === 0) return null;
+  return (
+    <section className="card">
+      <h2>最近 7 天 · 心率和睡眠质量</h2>
+      <div className="day-table" role="table">
+        <div className="day-row day-head" role="row">
+          <span role="columnheader">日期</span>
+          <span role="columnheader">静息心率</span>
+          <span role="columnheader">心率变异</span>
+          <span role="columnheader">睡眠达标</span>
+        </div>
+        {days.map((d, i) => (
+          <div className="day-row" role="row" key={d.date}>
+            <span role="cell" className="day-name">
+              {dayLabel(d, i)}
+            </span>
+            <span role="cell">{show(d.restingHeartRate)}</span>
+            <span role="cell">{show(d.hrv)}</span>
+            <span role="cell">{d.sleepPerformance === null ? "—" : `${Math.round(d.sleepPerformance)}%`}</span>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function ProfileCard({ data }: { data: Dashboard }) {
+  const p = data.profile;
+  const fullName = [p.lastName, p.firstName].filter(Boolean).join(" ");
+  const rows: [string, string][] = [];
+  if (fullName) rows.push(["姓名", fullName]);
+  if (p.email) rows.push(["邮箱", p.email]);
+  if (p.heightMeter !== null) rows.push(["身高", `${Math.round(p.heightMeter * 100)} 厘米`]);
+  if (p.weightKg !== null) rows.push(["体重", `${p.weightKg.toFixed(1)} 公斤`]);
+  if (p.maxHeartRate !== null) rows.push(["个人最高心率", `${p.maxHeartRate} 次/分`]);
+  if (rows.length === 0) return null;
+  return (
+    <section className="card">
+      <h2>我的资料</h2>
+      <ul className="rows plain">
+        {rows.map(([label, value]) => (
+          <li key={label}>
+            <span>{label}</span>
+            <b>{value}</b>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }
@@ -619,7 +676,13 @@ export default function Page() {
             </>
           )}
           {tab === "sleep" && <SleepCard data={data} />}
-          {tab === "week" && <HistoryCard data={data} />}
+          {tab === "week" && (
+            <>
+              <HistoryCard data={data} />
+              <HeartHistoryCard data={data} />
+              <ProfileCard data={data} />
+            </>
+          )}
         </>
       )}
 

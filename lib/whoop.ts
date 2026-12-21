@@ -125,6 +125,7 @@ interface RawSleep {
     stage_summary: {
       total_in_bed_time_milli: number;
       total_awake_time_milli: number;
+      total_no_data_time_milli?: number;
       total_light_sleep_time_milli: number;
       total_slow_wave_sleep_time_milli: number;
       total_rem_sleep_time_milli: number;
@@ -192,6 +193,7 @@ function toSleep(s: RawSleep): SleepData {
     tz: s.timezone_offset,
     totalMin: toSleepMinutes(s),
     inBedMin: st ? mins(st.total_in_bed_time_milli) : null,
+    noDataMin: st ? mins(st.total_no_data_time_milli ?? 0) : null,
     awakeMin: st ? mins(st.total_awake_time_milli) : null,
     lightMin: st ? mins(st.total_light_sleep_time_milli) : null,
     deepMin: st ? mins(st.total_slow_wave_sleep_time_milli) : null,
@@ -249,9 +251,9 @@ function toWorkout(w: RawWorkout): WorkoutData {
 /** Everything the page shows, in one go (6 Whoop requests; the limit is 100 per minute). */
 export async function loadDashboard(token: string): Promise<Dashboard> {
   const [profile, body, cycles, recoveries, sleeps] = await Promise.all([
-    get<{ first_name?: string }>(token, "/user/profile/basic").catch(() => null),
+    get<{ first_name?: string; last_name?: string; email?: string }>(token, "/user/profile/basic").catch(() => null),
     // fails harmlessly when the body-measurement permission was not granted
-    get<{ max_heart_rate?: number }>(token, "/user/measurement/body").catch(() => null),
+    get<{ max_heart_rate?: number; height_meter?: number; weight_kilogram?: number }>(token, "/user/measurement/body").catch(() => null),
     get<Page<RawCycle>>(token, "/cycle", { limit: "7" }),
     get<Page<RawRecovery>>(token, "/recovery", { limit: "7" }),
     get<Page<RawSleep>>(token, "/activity/sleep", { limit: "20" }),
@@ -293,6 +295,14 @@ export async function loadDashboard(token: string): Promise<Dashboard> {
 
   return {
     name: profile?.first_name ?? null,
+    profile: {
+      firstName: profile?.first_name ?? null,
+      lastName: profile?.last_name ?? null,
+      email: profile?.email ?? null,
+      heightMeter: num(body?.height_meter),
+      weightKg: num(body?.weight_kilogram),
+      maxHeartRate: num(body?.max_heart_rate),
+    },
     fetchedAt: new Date().toISOString(),
     recovery: {
       state: recovery ? state(recovery.score_state) : "none",
@@ -311,6 +321,8 @@ export async function loadDashboard(token: string): Promise<Dashboard> {
       avgHeartRate: num(cs?.average_heart_rate),
       maxHeartRate: num(cs?.max_heart_rate),
       personalMaxHeartRate: num(body?.max_heart_rate),
+      dayStart: cycle?.start ?? null,
+      tz: cycle?.timezone_offset ?? "+00:00",
     },
     sleep: mainSleep ? toSleep(mainSleep) : null,
     naps,

@@ -42,7 +42,7 @@ Sign in at [developer-dashboard.whoop.com/apps/create](https://developer-dashboa
 | Privacy Policy | `https://YOUR-SITE.vercel.app/privacy` (this page is included in the app) |
 | Redirect URL #1 | `https://YOUR-SITE.vercel.app/api/auth/callback` |
 | Redirect URL #2 (optional) | `http://localhost:3000/api/auth/callback`, only if you want to run it on your computer |
-| Scopes | `read:recovery`, `read:cycles`, `read:sleep`, `read:workout`, `read:profile`. Also tick `read:body_measurement` if you want her personal max heart rate shown; without it everything else still works. |
+| Scopes | `read:recovery`, `read:cycles`, `read:sleep`, `read:workout`, `read:profile`. Tick `read:body_measurement` too: it provides height, weight and personal max heart rate. |
 | Webhooks | Leave empty. The app does not use webhooks; it fetches fresh data on every refresh. |
 
 The app asks for the `offline` scope by itself at login, so she stays signed in.

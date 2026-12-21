@@ -20,6 +20,19 @@ export interface StrainData {
   maxHeartRate: number | null;
   /** her personal maximum heart rate from Whoop's body measurements; null without that permission */
   personalMaxHeartRate: number | null;
+  /** when Whoop started counting this day (she fell asleep the night before) */
+  dayStart: string | null;
+  tz: string;
+}
+
+export interface ProfileData {
+  firstName: string | null;
+  lastName: string | null;
+  email: string | null;
+  /** null without the body-measurement permission */
+  heightMeter: number | null;
+  weightKg: number | null;
+  maxHeartRate: number | null;
 }
 
 export interface SleepData {
@@ -29,6 +42,7 @@ export interface SleepData {
   tz: string;
   totalMin: number | null;
   inBedMin: number | null;
+  noDataMin: number | null;
   awakeMin: number | null;
   lightMin: number | null;
   deepMin: number | null;
@@ -87,6 +101,7 @@ export interface DayData {
 
 export interface Dashboard {
   name: string | null;
+  profile: ProfileData;
   fetchedAt: string;
   recovery: RecoveryData;
   strain: StrainData;

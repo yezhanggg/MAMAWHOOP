@@ -13,6 +13,14 @@ export function demoDashboard(): Dashboard {
   const drift = Math.floor(now.getTime() / 15000) % 5;
   return {
     name: "妈妈",
+    profile: {
+      firstName: "妈妈",
+      lastName: "张",
+      email: "mama@example.com",
+      heightMeter: 1.6,
+      weightKg: 56.5,
+      maxHeartRate: 162,
+    },
     fetchedAt: now.toISOString(),
     recovery: {
       state: "scored",
@@ -31,6 +39,8 @@ export function demoDashboard(): Dashboard {
       avgHeartRate: 71,
       maxHeartRate: 128,
       personalMaxHeartRate: 162,
+      dayStart: at(22, 41, -1),
+      tz: "+08:00",
     },
     sleep: {
       state: "scored",
@@ -39,6 +49,7 @@ export function demoDashboard(): Dashboard {
       tz: "+08:00",
       totalMin: 412,
       inBedMin: 457,
+      noDataMin: 0,
       awakeMin: 45,
       lightMin: 221,
       deepMin: 88,
