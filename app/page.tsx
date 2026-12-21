@@ -687,10 +687,6 @@ export default function Page() {
       )}
 
       <footer className="foot">
-        <p>
-          数字看起来不是最新的？请先打开手机上的 <b>Whoop 应用</b>，等它同步完，再回到这里点「刷新」。
-        </p>
-        <p>本页面仅供参考，不能代替医生的诊断。身体不舒服请及时看医生。</p>
         {!demo && (
           <form action="/api/auth/logout" method="post">
             <button className="link" type="submit">
