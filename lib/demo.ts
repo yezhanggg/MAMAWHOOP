@@ -1,0 +1,83 @@
+import type { Dashboard } from "./types";
+
+/** Sample numbers for /?demo=1, so the page can be previewed without a Whoop login. */
+export function demoDashboard(): Dashboard {
+  const now = new Date();
+  const at = (h: number, m: number, dayOffset = 0) => {
+    const d = new Date(now);
+    d.setUTCDate(d.getUTCDate() + dayOffset);
+    d.setUTCHours(h - 8, m, 0, 0); // times below are written in UTC+8
+    return d.toISOString();
+  };
+  // small drift so the refresh button visibly changes something
+  const drift = Math.floor(now.getTime() / 15000) % 5;
+  return {
+    name: "妈妈",
+    fetchedAt: now.toISOString(),
+    recovery: {
+      state: "scored",
+      isToday: true,
+      calibrating: false,
+      score: 72,
+      restingHeartRate: 58,
+      hrv: 46,
+      spo2: 96.8,
+      skinTemp: 33.4,
+    },
+    strain: {
+      state: "scored",
+      strain: 7.4 + drift / 10,
+      kcal: 1380 + drift * 12,
+      avgHeartRate: 71,
+      maxHeartRate: 128,
+    },
+    sleep: {
+      state: "scored",
+      start: at(22, 41, -1),
+      end: at(6, 18),
+      tz: "+08:00",
+      totalMin: 412,
+      inBedMin: 457,
+      awakeMin: 45,
+      lightMin: 221,
+      deepMin: 88,
+      remMin: 103,
+      neededMin: 468,
+      performance: 88,
+      efficiency: 90,
+      respiratoryRate: 15.2,
+      disturbances: 9,
+    },
+    naps: [{ start: at(13, 5), end: at(13, 40), tz: "+08:00", totalMin: 28 }],
+    workouts: [
+      {
+        id: "demo-1",
+        sport: "walking",
+        start: at(7, 10),
+        end: at(7, 52),
+        tz: "+08:00",
+        durationMin: 42,
+        state: "scored",
+        strain: 5.1,
+        kcal: 164,
+        avgHeartRate: 98,
+        maxHeartRate: 121,
+        distanceMeter: 3120,
+      },
+      {
+        id: "demo-2",
+        sport: "tai-chi",
+        start: at(9, 30),
+        end: at(10, 0),
+        tz: "+08:00",
+        durationMin: 30,
+        state: "scored",
+        strain: 3.2,
+        kcal: 82,
+        avgHeartRate: 84,
+        maxHeartRate: 102,
+        distanceMeter: null,
+      },
+    ],
+  };
+}

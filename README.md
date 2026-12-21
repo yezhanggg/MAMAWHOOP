@@ -1,0 +1,108 @@
+# 妈妈的健康 — a simple Chinese Whoop dashboard
+
+A big-text web page, in Simplified Chinese, that shows your mom's real Whoop data:
+
+| Card | What it shows |
+| --- | --- |
+| 今日恢复 | Recovery score in a green / yellow / red ring with one line of advice, resting heart rate, HRV, blood oxygen, skin temperature |
+| 今日活动量 | Strain (0–21), calories in 千卡, average and max heart rate |
+| 昨晚睡眠 | Total sleep, bedtime and wake time, a bar per sleep stage, sleep needed, performance, efficiency, breathing rate, disturbances, and today's naps |
+| 今天的运动 | Today's workouts with sport names translated |
+
+Every card has a 「这是什么意思？」 section that explains the numbers in plain Chinese.
+A 「大字」 button makes all text bigger, and the choice is remembered.
+
+<img src="docs/preview.png" alt="Preview of the dashboard with sample data" width="320">
+
+## Refreshing
+
+- The big **刷新** button at the top fetches the newest data from Whoop straight away.
+- The page also refreshes by itself when it is opened, when she switches back to it, and every 3 minutes while it stays open.
+- The data comes from Whoop's servers, not from the band. If numbers look old, she should open the
+  **Whoop app** first so the band syncs, then tap 刷新. The page reminds her of this.
+- Whoop's API has no live heart rate, so the page shows summaries of her day.
+
+## Set up (about 15 minutes)
+
+### 1. Deploy to Vercel
+
+1. Go to [vercel.com/new](https://vercel.com/new) and import this GitHub repository.
+2. Deploy once with the defaults. Note the address you get, e.g. `https://mamawhoop.vercel.app`.
+   (The page will say "还差一步设置" until step 3 is done.)
+
+### 2. Register a Whoop developer app (free)
+
+1. Sign in at [developer.whoop.com](https://developer.whoop.com) with any Whoop account (yours or your mom's) and create an app.
+2. Tick these scopes: `read:recovery`, `read:cycles`, `read:sleep`, `read:workout`, `read:profile`, `offline`.
+3. Add this **Redirect URL**, using your address from step 1:
+
+   ```
+   https://YOUR-SITE.vercel.app/api/auth/callback
+   ```
+
+4. Copy the **Client ID** and **Client Secret**.
+
+### 3. Add the settings in Vercel
+
+In the Vercel project: Settings → Environment Variables. Add:
+
+| Name | Value |
+| --- | --- |
+| `WHOOP_CLIENT_ID` | Client ID from Whoop |
+| `WHOOP_CLIENT_SECRET` | Client Secret from Whoop |
+| `SESSION_SECRET` | Any long random text. Generate one with the command below |
+
+```bash
+openssl rand -hex 32
+```
+
+Then redeploy (Deployments → ⋯ → Redeploy) so the settings take effect.
+
+### 4. On your mom's phone
+
+1. Open the site and tap **登录**.
+2. Sign in with **her** Whoop account and approve.
+3. Add the page to the home screen:
+   - iPhone: Safari → Share → 添加到主屏幕
+   - Android: Chrome → ⋮ → 添加到主屏幕
+
+She stays signed in. The page renews its Whoop access by itself.
+
+## Preview without a Whoop account
+
+Open `/?demo=1` on the site to see the page with sample data.
+
+## Run it on your computer
+
+```bash
+npm install
+```
+
+```bash
+cp .env.example .env.local
+```
+
+Fill in `.env.local`, add `http://localhost:3000/api/auth/callback` as a second Redirect URL in the Whoop dashboard, then:
+
+```bash
+npm run dev
+```
+
+## Troubleshooting
+
+| Problem | Fix |
+| --- | --- |
+| Whoop shows a `redirect_uri` error at login | The Redirect URL in the Whoop dashboard must match the site address exactly. If you use a custom domain, also set `WHOOP_REDIRECT_URI` in Vercel to that exact URL. |
+| Page says "还差一步设置" | One of the three settings is missing in Vercel, or you have not redeployed since adding them. |
+| She is asked to log in again | Tap 登录 once more. This happens if she signs in on a second device with the same browser data copied, clears her browser data, or if `SESSION_SECRET` was changed. |
+| Numbers are old | Open the Whoop app to sync the band, then tap 刷新. |
+| Recovery says "正在计算中" | Whoop has not finished scoring the night yet. Try again in a few minutes. |
+
+## How it works
+
+- Next.js (App Router). No database.
+- `lib/whoop.ts` talks to the Whoop API v2 (`/developer/v2/cycle`, `/recovery`, `/activity/sleep`, `/activity/workout`, `/user/profile/basic`).
+- Her Whoop tokens are stored in an encrypted, httpOnly cookie on her phone (`lib/session.ts`); the client secret stays on the server.
+- One refresh costs 5 Whoop requests. Whoop's default limit is 100 per minute and 10,000 per day.
+- Whoop limits a new developer app to a small number of users without review, which is fine for one family.
+- To switch to Traditional Chinese, the text lives in `app/page.tsx` and `lib/sports.ts`.
