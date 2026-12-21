@@ -30,6 +30,7 @@ export function demoDashboard(): Dashboard {
       kcal: 1380 + drift * 12,
       avgHeartRate: 71,
       maxHeartRate: 128,
+      personalMaxHeartRate: 162,
     },
     sleep: {
       state: "scored",

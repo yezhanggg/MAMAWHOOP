@@ -43,7 +43,7 @@ Sign in at [developer-dashboard.whoop.com/apps/create](https://developer-dashboa
 | Privacy Policy | `https://YOUR-SITE.vercel.app/privacy` (this page is included in the app) |
 | Redirect URL #1 | `https://YOUR-SITE.vercel.app/api/auth/callback` |
 | Redirect URL #2 (optional) | `http://localhost:3000/api/auth/callback`, only if you want to run it on your computer |
-| Scopes | `read:recovery`, `read:cycles`, `read:sleep`, `read:workout`, `read:profile`. `read:body_measurement` is not used by this app, so leave it off. |
+| Scopes | `read:recovery`, `read:cycles`, `read:sleep`, `read:workout`, `read:profile`. Also tick `read:body_measurement` if you want her personal max heart rate shown; without it everything else still works. |
 | Webhooks | Leave empty. The app does not use webhooks; it fetches fresh data on every refresh. |
 
 The app asks for the `offline` scope by itself at login, so she stays signed in.
@@ -111,6 +111,6 @@ npm run dev
 - Next.js (App Router). No database.
 - `lib/whoop.ts` talks to the Whoop API v2 (`/developer/v2/cycle`, `/recovery`, `/activity/sleep`, `/activity/workout`, `/user/profile/basic`).
 - Her Whoop tokens are stored in an encrypted, httpOnly cookie on her phone (`lib/session.ts`); the client secret stays on the server.
-- One refresh costs 5 Whoop requests. Whoop's default limit is 100 per minute and 10,000 per day.
+- One refresh costs 6 Whoop requests. Whoop's default limit is 100 per minute and 10,000 per day.
 - Whoop limits a new developer app to a small number of users without review, which is fine for one family.
 - To switch to Traditional Chinese, the text lives in `app/page.tsx` and `lib/sports.ts`.

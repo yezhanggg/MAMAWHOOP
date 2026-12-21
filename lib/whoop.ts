@@ -14,6 +14,8 @@ export const SCOPES = [
   "read:profile",
   "offline",
 ];
+/** Optional: only used for her personal max heart rate. Login falls back to SCOPES without it. */
+export const BODY_SCOPE = "read:body_measurement";
 
 export class WhoopError extends Error {
   constructor(
@@ -28,12 +30,12 @@ export function redirectUri(origin: string): string {
   return process.env.WHOOP_REDIRECT_URI || `${origin}/api/auth/callback`;
 }
 
-export function authorizeUrl(origin: string, state: string): string {
+export function authorizeUrl(origin: string, state: string, withBody = true): string {
   const params = new URLSearchParams({
     client_id: process.env.WHOOP_CLIENT_ID!,
     redirect_uri: redirectUri(origin),
     response_type: "code",
-    scope: SCOPES.join(" "),
+    scope: (withBody ? [...SCOPES, BODY_SCOPE] : SCOPES).join(" "),
     state,
   });
   return `${AUTH_URL}?${params}`;
@@ -244,10 +246,12 @@ function toWorkout(w: RawWorkout): WorkoutData {
   };
 }
 
-/** Everything the page shows, in one go (5 Whoop requests; the limit is 100 per minute). */
+/** Everything the page shows, in one go (6 Whoop requests; the limit is 100 per minute). */
 export async function loadDashboard(token: string): Promise<Dashboard> {
-  const [profile, cycles, recoveries, sleeps] = await Promise.all([
+  const [profile, body, cycles, recoveries, sleeps] = await Promise.all([
     get<{ first_name?: string }>(token, "/user/profile/basic").catch(() => null),
+    // fails harmlessly when the body-measurement permission was not granted
+    get<{ max_heart_rate?: number }>(token, "/user/measurement/body").catch(() => null),
     get<Page<RawCycle>>(token, "/cycle", { limit: "7" }),
     get<Page<RawRecovery>>(token, "/recovery", { limit: "7" }),
     get<Page<RawSleep>>(token, "/activity/sleep", { limit: "20" }),
@@ -306,6 +310,7 @@ export async function loadDashboard(token: string): Promise<Dashboard> {
       kcal: cs ? kcal(cs.kilojoule) : null,
       avgHeartRate: num(cs?.average_heart_rate),
       maxHeartRate: num(cs?.max_heart_rate),
+      personalMaxHeartRate: num(body?.max_heart_rate),
     },
     sleep: mainSleep ? toSleep(mainSleep) : null,
     naps,

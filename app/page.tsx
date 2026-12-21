@@ -247,7 +247,10 @@ function StrainCard({ data }: { data: Dashboard }) {
           <div className="stats">
             <Stat label="消耗热量" value={show(s.kcal)} unit="千卡" />
             <Stat label="平均心率" value={show(s.avgHeartRate)} unit="次/分" />
-            <Stat label="最高心率" value={show(s.maxHeartRate)} unit="次/分" />
+            <Stat label="今日最高心率" value={show(s.maxHeartRate)} unit="次/分" />
+            {s.personalMaxHeartRate !== null && (
+              <Stat label="个人最高心率" value={show(s.personalMaxHeartRate)} unit="次/分" />
+            )}
           </div>
         </>
       ) : s.state === "pending" ? (
@@ -262,6 +265,10 @@ function StrainCard({ data }: { data: Dashboard }) {
         <p>10 以下算轻松，10–14 适中，14 以上就是比较累的一天了。恢复分数低的那天，活动量低一点比较好。</p>
         <p>
           <b>消耗热量</b>是今天到现在为止身体一共消耗的能量（包括什么都不做时的消耗）。
+        </p>
+        <p>
+          <b>今日最高心率</b>是今天心跳最快的时候每分钟跳了几下。<b>个人最高心率</b>是 Whoop
+          估计您的心脏最快能跳到多少，平时活动不需要接近这个数字。
         </p>
       </Explain>
     </section>

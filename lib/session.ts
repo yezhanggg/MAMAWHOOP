@@ -6,6 +6,7 @@ import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:
  */
 export const SESSION_COOKIE = "mw_session";
 export const STATE_COOKIE = "mw_oauth_state";
+export const BASIC_COOKIE = "mw_oauth_basic";
 const ONE_YEAR = 60 * 60 * 24 * 365;
 
 export interface Session {

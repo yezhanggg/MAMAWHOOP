@@ -18,6 +18,8 @@ export interface StrainData {
   kcal: number | null;
   avgHeartRate: number | null;
   maxHeartRate: number | null;
+  /** her personal maximum heart rate from Whoop's body measurements; null without that permission */
+  personalMaxHeartRate: number | null;
 }
 
 export interface SleepData {

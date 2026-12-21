@@ -15,11 +15,11 @@
   --good-bg: #173a2a;
   --ok-bg: #40370f;
   --low-bg: #4a1f1d;
-  font-size: 18px;
+  font-size: 15px;
   color-scheme: dark;
 }
 :root[data-big="1"] {
-  font-size: 22px;
+  font-size: 19px;
 }
 
 * {
