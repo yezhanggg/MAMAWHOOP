@@ -1,4 +1,4 @@
-import type { Dashboard, NapData, ScoreState, SleepData, WorkoutData } from "./types";
+import type { Dashboard, DayData, NapData, ScoreState, SleepData, WorkoutData } from "./types";
 import type { Session } from "./session";
 
 const AUTH_URL = "https://api.prod.whoop.com/oauth/oauth2/auth";
@@ -113,6 +113,7 @@ interface RawRecovery {
 }
 interface RawSleep {
   id: string;
+  cycle_id?: number;
   start: string;
   end: string;
   timezone_offset: string;
@@ -125,6 +126,7 @@ interface RawSleep {
       total_light_sleep_time_milli: number;
       total_slow_wave_sleep_time_milli: number;
       total_rem_sleep_time_milli: number;
+      sleep_cycle_count?: number;
       disturbance_count: number;
     };
     sleep_needed: {
@@ -136,6 +138,7 @@ interface RawSleep {
     respiratory_rate?: number | null;
     sleep_performance_percentage?: number | null;
     sleep_efficiency_percentage?: number | null;
+    sleep_consistency_percentage?: number | null;
   } | null;
 }
 interface RawWorkout {
@@ -151,6 +154,15 @@ interface RawWorkout {
     max_heart_rate: number;
     kilojoule: number;
     distance_meter?: number | null;
+    altitude_gain_meter?: number | null;
+    zone_durations?: {
+      zone_zero_milli?: number | null;
+      zone_one_milli?: number | null;
+      zone_two_milli?: number | null;
+      zone_three_milli?: number | null;
+      zone_four_milli?: number | null;
+      zone_five_milli?: number | null;
+    } | null;
   } | null;
 }
 
@@ -192,12 +204,19 @@ function toSleep(s: RawSleep): SleepData {
       : null,
     performance: num(s.score?.sleep_performance_percentage),
     efficiency: num(s.score?.sleep_efficiency_percentage),
+    consistency: num(s.score?.sleep_consistency_percentage),
+    sleepCycles: num(st?.sleep_cycle_count),
+    needBaselineMin: need ? mins(need.baseline_milli) : null,
+    needDebtMin: need ? mins(need.need_from_sleep_debt_milli) : null,
+    needStrainMin: need ? mins(need.need_from_recent_strain_milli) : null,
+    needNapMin: need ? mins(need.need_from_recent_nap_milli) : null,
     respiratoryRate: num(s.score?.respiratory_rate),
     disturbances: st ? st.disturbance_count : null,
   };
 }
 
 function toWorkout(w: RawWorkout): WorkoutData {
+  const z = w.score?.zone_durations;
   return {
     id: w.id,
     sport: w.sport_name || "activity",
@@ -211,6 +230,17 @@ function toWorkout(w: RawWorkout): WorkoutData {
     avgHeartRate: num(w.score?.average_heart_rate),
     maxHeartRate: num(w.score?.max_heart_rate),
     distanceMeter: num(w.score?.distance_meter),
+    altitudeGainMeter: num(w.score?.altitude_gain_meter),
+    zonesMin: z
+      ? [
+          z.zone_zero_milli,
+          z.zone_one_milli,
+          z.zone_two_milli,
+          z.zone_three_milli,
+          z.zone_four_milli,
+          z.zone_five_milli,
+        ].map((m) => mins(m ?? 0))
+      : null,
   };
 }
 
@@ -218,9 +248,9 @@ function toWorkout(w: RawWorkout): WorkoutData {
 export async function loadDashboard(token: string): Promise<Dashboard> {
   const [profile, cycles, recoveries, sleeps] = await Promise.all([
     get<{ first_name?: string }>(token, "/user/profile/basic").catch(() => null),
-    get<Page<RawCycle>>(token, "/cycle", { limit: "1" }),
-    get<Page<RawRecovery>>(token, "/recovery", { limit: "1" }),
-    get<Page<RawSleep>>(token, "/activity/sleep", { limit: "10" }),
+    get<Page<RawCycle>>(token, "/cycle", { limit: "7" }),
+    get<Page<RawRecovery>>(token, "/recovery", { limit: "7" }),
+    get<Page<RawSleep>>(token, "/activity/sleep", { limit: "20" }),
   ]);
 
   // A "cycle" is Whoop's day: it starts when she falls asleep and runs until the next sleep.
@@ -237,6 +267,22 @@ export async function loadDashboard(token: string): Promise<Dashboard> {
     .filter((s) => s.nap && new Date(s.start).getTime() >= dayStart)
     .map((s) => ({ start: s.start, end: s.end, tz: s.timezone_offset, totalMin: toSleepMinutes(s) }))
     .reverse();
+
+  // The last 7 days, matched up by Whoop's cycle id.
+  const history: DayData[] = cycles.records.map((c) => {
+    const rec = recoveries.records.find((r) => r.cycle_id === c.id);
+    const night = sleeps.records.find((s) => !s.nap && s.cycle_id === c.id);
+    return {
+      date: night?.end ?? c.start,
+      tz: c.timezone_offset,
+      recovery: rec?.score ? Math.round(rec.score.recovery_score) : null,
+      sleepMin: night ? toSleepMinutes(night) : null,
+      sleepPerformance: num(night?.score?.sleep_performance_percentage),
+      strain: num(c.score?.strain),
+      restingHeartRate: rec?.score ? Math.round(rec.score.resting_heart_rate) : null,
+      hrv: rec?.score ? Math.round(rec.score.hrv_rmssd_milli) : null,
+    };
+  });
 
   const rs = recovery?.score ?? null;
   const cs = cycle?.score ?? null;
@@ -264,5 +310,6 @@ export async function loadDashboard(token: string): Promise<Dashboard> {
     sleep: mainSleep ? toSleep(mainSleep) : null,
     naps,
     workouts: workouts.records.map(toWorkout).reverse(),
+    history,
   };
 }

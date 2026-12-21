@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { sportName } from "@/lib/sports";
-import type { ApiResponse, Dashboard, SleepData, WorkoutData } from "@/lib/types";
+import type { ApiResponse, Dashboard, DayData, SleepData, WorkoutData } from "@/lib/types";
 
 const AUTO_REFRESH_MS = 3 * 60 * 1000;
 
@@ -27,6 +27,9 @@ function duration(min: number | null): string {
   const m = min % 60;
   if (h === 0) return `${m}分钟`;
   return m === 0 ? `${h}小时` : `${h}小时${m}分`;
+}
+function shortDuration(min: number): string {
+  return `${Math.floor(min / 60)}:${String(min % 60).padStart(2, "0")}`;
 }
 const show = (n: number | null, digits = 0) => (n === null ? "—" : n.toFixed(digits));
 function todayText(): string {
@@ -310,7 +313,34 @@ function SleepCard({ data }: { data: Dashboard }) {
             <Stat label="睡眠效率" value={show(s.efficiency)} unit="%" />
             <Stat label="呼吸频率" value={show(s.respiratoryRate, 1)} unit="次/分" />
             <Stat label="夜里醒动" value={show(s.disturbances)} unit="次" />
+            <Stat label="睡眠规律" value={show(s.consistency)} unit="%" />
+            <Stat label="睡眠周期" value={show(s.sleepCycles)} unit="个" />
           </div>
+          <p className="note">在床上一共 {duration(s.inBedMin)}。</p>
+          {s.needBaselineMin !== null && (
+            <ul className="rows" aria-label="身体需要的睡眠是怎么算的">
+              <li>
+                <span>平时需要</span>
+                <b>{duration(s.needBaselineMin)}</b>
+              </li>
+              <li>
+                <span>补前几天欠的觉</span>
+                <b>+{duration(s.needDebtMin ?? 0)}</b>
+              </li>
+              <li>
+                <span>因为最近的活动量</span>
+                <b>+{duration(s.needStrainMin ?? 0)}</b>
+              </li>
+              <li>
+                <span>午睡抵掉</span>
+                <b>−{duration(Math.abs(s.needNapMin ?? 0))}</b>
+              </li>
+              <li className="total">
+                <span>身体需要睡</span>
+                <b>{duration(s.neededMin)}</b>
+              </li>
+            </ul>
+          )}
         </>
       ) : s && s.state === "pending" ? (
         <Pending>
@@ -341,6 +371,12 @@ function SleepCard({ data }: { data: Dashboard }) {
           <b>睡眠效率</b>：躺在床上的时间里，有百分之几是真正睡着的。
         </p>
         <p>
+          <b>睡眠规律</b>：最近几天上床和起床的时间是不是差不多。每天时间越固定，分数越高，对身体越好。
+        </p>
+        <p>
+          <b>睡眠周期</b>：一晚上从浅睡到深睡再到做梦，算一个周期，一般一晚有三到五个。
+        </p>
+        <p>
           <b>夜里醒动</b>：夜里短暂醒来或翻身的次数，十次上下很常见，自己通常不记得。
         </p>
       </Explain>
@@ -348,11 +384,20 @@ function SleepCard({ data }: { data: Dashboard }) {
   );
 }
 
+const ZONE_NAMES = ["很轻松", "轻松", "中等", "有点累", "很累", "极限"];
+
 function WorkoutRow({ w }: { w: WorkoutData }) {
   const parts = [duration(w.durationMin)];
   if (w.kcal !== null) parts.push(`${w.kcal} 千卡`);
   if (w.avgHeartRate !== null) parts.push(`平均心率 ${w.avgHeartRate}`);
+  if (w.maxHeartRate !== null) parts.push(`最高心率 ${w.maxHeartRate}`);
+  if (w.strain !== null) parts.push(`活动量 ${w.strain.toFixed(1)}`);
   if (w.distanceMeter !== null && w.distanceMeter >= 100) parts.push(`${(w.distanceMeter / 1000).toFixed(1)} 公里`);
+  if (w.altitudeGainMeter !== null && w.altitudeGainMeter >= 5) parts.push(`爬升 ${Math.round(w.altitudeGainMeter)} 米`);
+  const zones = (w.zonesMin ?? [])
+    .map((m, i) => ({ m, name: ZONE_NAMES[i] }))
+    .filter((z) => z.m >= 1)
+    .map((z) => `${z.name} ${duration(z.m)}`);
   return (
     <li className="workout">
       <div className="workout-head">
@@ -362,6 +407,7 @@ function WorkoutRow({ w }: { w: WorkoutData }) {
         </span>
       </div>
       <div className="workout-detail">{parts.join(" · ")}</div>
+      {zones.length > 0 && <div className="workout-detail">强度：{zones.join(" · ")}</div>}
     </li>
   );
 }
@@ -380,8 +426,73 @@ function WorkoutCard({ data }: { data: Dashboard }) {
         <Pending>今天还没有记录到运动。出去走一走吧。</Pending>
       )}
       <Explain>
-        <p>这里是手环今天记录到的每一次运动：做了多久、消耗了多少热量、运动时的平均心率。</p>
+        <p>这里是手环今天记录到的每一次运动：做了多久、消耗了多少热量、运动时的心率，以及这次运动的活动量。</p>
+        <p>
+          <b>强度</b>是按心率分的：心跳越快，强度越高。大部分时间在「轻松」和「中等」就很好。
+        </p>
         <p>运动持续十几分钟以上、心率明显升高时，手环一般会自动记录，也可以在 Whoop 应用里手动开始。</p>
+      </Explain>
+    </section>
+  );
+}
+
+function dayLabel(d: DayData, index: number): string {
+  if (index === 0) return "今天";
+  if (index === 1) return "昨天";
+  const t = new Date(new Date(d.date).getTime() + offsetMinutes(d.tz) * 60000);
+  return `周${"日一二三四五六"[t.getUTCDay()]} ${t.getUTCMonth() + 1}/${t.getUTCDate()}`;
+}
+
+function HistoryCard({ data }: { data: Dashboard }) {
+  const days = data.history;
+  const avg = (pick: (d: DayData) => number | null) => {
+    const v = days.map(pick).filter((n): n is number => n !== null);
+    return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null;
+  };
+  const avgRecovery = avg((d) => d.recovery);
+  const avgSleep = avg((d) => d.sleepMin);
+  const avgStrain = avg((d) => d.strain);
+  return (
+    <section className="card" id="history">
+      <h2>最近 7 天</h2>
+      {days.length > 0 ? (
+        <>
+          <div className="day-table" role="table">
+            <div className="day-row day-head" role="row">
+              <span role="columnheader">日期</span>
+              <span role="columnheader">恢复</span>
+              <span role="columnheader">睡眠</span>
+              <span role="columnheader">活动量</span>
+            </div>
+            {days.map((d, i) => (
+              <div className="day-row" role="row" key={d.date}>
+                <span role="cell" className="day-name">
+                  {dayLabel(d, i)}
+                </span>
+                <span role="cell" className={d.recovery === null ? "" : `t-${recoveryLevel(d.recovery)}`}>
+                  <b>{d.recovery === null ? "—" : `${d.recovery}%`}</b>
+                </span>
+                <span role="cell">{d.sleepMin === null ? "—" : shortDuration(d.sleepMin)}</span>
+                <span role="cell">{d.strain === null ? "—" : d.strain.toFixed(1)}</span>
+              </div>
+            ))}
+            <div className="day-row day-avg" role="row">
+              <span role="cell">平均</span>
+              <span role="cell">{avgRecovery === null ? "—" : `${Math.round(avgRecovery)}%`}</span>
+              <span role="cell">{avgSleep === null ? "—" : shortDuration(Math.round(avgSleep))}</span>
+              <span role="cell">{avgStrain === null ? "—" : avgStrain.toFixed(1)}</span>
+            </div>
+          </div>
+        </>
+      ) : (
+        <Pending>还没有过去几天的数据。</Pending>
+      )}
+      <Explain>
+        <p>
+          这里是最近七天每天的恢复分数、晚上睡了多久、当天的活动量，最下面一行是这几天的平均数。睡眠一栏写的是「小时:分钟」，比如
+          6:52 就是 6 小时 52 分。
+        </p>
+        <p>不用太在意某一天的高低，主要看这一周大体上是不是平稳。如果恢复连续好几天都是红色，就要多休息了。</p>
       </Explain>
     </section>
   );
@@ -543,28 +654,12 @@ export default function Page() {
       {data && (
         <>
           <Rings data={data} />
-          <div className="refresh-bar">
-            <button className="button refresh" onClick={() => load(true)} disabled={refreshing}>
-              {refreshing ? <span className="spinner" /> : <span className="refresh-icon" aria-hidden="true">↻</span>}
-              {refreshing ? "正在刷新…" : "刷新"}
-            </button>
-            <p className="updated" aria-live="polite">
-              {justRefreshed ? "✓ 已经是最新数据" : data ? `更新于 ${localClock(new Date(data.fetchedAt))}` : ""}
-            </p>
-          </div>
           <RecoveryCard data={data} />
           <StrainCard data={data} />
           <SleepCard data={data} />
           <WorkoutCard data={data} />
+          <HistoryCard data={data} />
         </>
-      )}
-
-      {!data && (
-        <div className="refresh-bar">
-          <button className="button refresh" onClick={() => load(true)} disabled={refreshing}>
-            {refreshing ? "正在刷新…" : "刷新"}
-          </button>
-        </div>
       )}
 
       <footer className="foot">
@@ -580,6 +675,15 @@ export default function Page() {
           </form>
         )}
       </footer>
+      <div className="refresh-dock">
+        <p className="updated" aria-live="polite">
+          {justRefreshed ? "✓ 已经是最新数据" : data ? `上次更新 ${localClock(new Date(data.fetchedAt))}` : "还没有数据"}
+        </p>
+        <button className="button refresh" onClick={() => load(true)} disabled={refreshing}>
+          {refreshing ? <span className="spinner" /> : <span className="refresh-icon" aria-hidden="true">↻</span>}
+          {refreshing ? "正在刷新…" : "刷新数据"}
+        </button>
+      </div>
     </main>
   );
 }

@@ -34,6 +34,13 @@ export interface SleepData {
   neededMin: number | null;
   performance: number | null;
   efficiency: number | null;
+  consistency: number | null;
+  sleepCycles: number | null;
+  /** how Whoop arrived at the sleep need, in minutes */
+  needBaselineMin: number | null;
+  needDebtMin: number | null;
+  needStrainMin: number | null;
+  needNapMin: number | null;
   respiratoryRate: number | null;
   disturbances: number | null;
 }
@@ -58,6 +65,22 @@ export interface WorkoutData {
   avgHeartRate: number | null;
   maxHeartRate: number | null;
   distanceMeter: number | null;
+  altitudeGainMeter: number | null;
+  /** minutes in heart-rate zones 0-5, or null when Whoop sent none */
+  zonesMin: number[] | null;
+}
+
+/** One past day for the 7-day overview. */
+export interface DayData {
+  /** when she woke up that day (or the day's start if no sleep was recorded) */
+  date: string;
+  tz: string;
+  recovery: number | null;
+  sleepMin: number | null;
+  sleepPerformance: number | null;
+  strain: number | null;
+  restingHeartRate: number | null;
+  hrv: number | null;
 }
 
 export interface Dashboard {
@@ -68,6 +91,8 @@ export interface Dashboard {
   sleep: SleepData | null;
   naps: NapData[];
   workouts: WorkoutData[];
+  /** newest first, today included */
+  history: DayData[];
 }
 
 export type ApiResponse =

@@ -502,3 +502,89 @@ html {
 .card h2 {
   letter-spacing: 0.06em;
 }
+
+/* Refresh button: always on screen at the bottom */
+.page {
+  padding-bottom: calc(8.5rem + env(safe-area-inset-bottom));
+}
+.refresh-dock {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 10;
+  padding: 0.5rem 1rem calc(0.8rem + env(safe-area-inset-bottom));
+  background: rgba(18, 22, 27, 0.94);
+  border-top: 1px solid var(--line);
+  backdrop-filter: blur(8px);
+}
+.refresh-dock .button,
+.refresh-dock .updated {
+  max-width: 32rem;
+  margin-left: auto;
+  margin-right: auto;
+}
+.refresh-dock .button {
+  display: flex;
+}
+.refresh-dock .updated {
+  margin-top: 0;
+  margin-bottom: 0.4rem;
+  min-height: 0;
+  font-size: 0.95rem;
+}
+
+.rows {
+  list-style: none;
+  margin: 0.6rem 0;
+  padding: 0.3rem 0.8rem;
+  background: var(--inset);
+  border-radius: 0.9rem;
+}
+.rows li {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.35rem 0;
+  color: var(--muted);
+}
+.rows li b {
+  color: var(--ink);
+  white-space: nowrap;
+}
+.rows li.total {
+  border-top: 1px solid var(--line);
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.day-row {
+  display: grid;
+  grid-template-columns: 6.4em repeat(3, minmax(0, 1fr));
+  gap: 0.4rem;
+  align-items: baseline;
+  padding: 0.55rem 0;
+  border-top: 1px solid var(--line);
+  font-size: 1.1rem;
+  font-variant-numeric: tabular-nums;
+}
+.day-row > span:not(:first-child) {
+  text-align: right;
+}
+.day-head {
+  border-top: 0;
+  padding-top: 0;
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+.day-name {
+  font-weight: 600;
+  white-space: nowrap;
+}
+.day-avg {
+  color: var(--muted);
+  font-weight: 700;
+}
+:root[data-big="1"] .day-row {
+  font-size: 0.95rem;
+}
