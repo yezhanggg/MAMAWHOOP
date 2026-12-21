@@ -57,6 +57,66 @@ export function ColumnChart({
   );
 }
 
+export interface Stack {
+  label: string;
+  /** total as shown on the cap, e.g. 6:52 */
+  display: string;
+  segments: { kind: string; name: string; value: number }[] | null;
+}
+
+/** Stacked columns: how one whole splits, day by day. First segment sits on the baseline. */
+export function StackedColumnChart({
+  stacks,
+  max,
+  reference,
+  name,
+}: {
+  stacks: Stack[];
+  max: number;
+  reference?: number | null;
+  name: string;
+}) {
+  return (
+    <div className="chart" role="img" aria-label={`${name}：${stacks.map((s) => `${s.label} ${s.display}`).join("，")}`}>
+      <div className="cols">
+        {reference != null && <div className="cols-ref" style={{ bottom: `calc((100% - 1.5rem) * ${reference / max})` }} />}
+        {stacks.map((s, i) => {
+          const total = s.segments ? s.segments.reduce((a, g) => a + g.value, 0) : 0;
+          return (
+            <div
+              className="col"
+              key={i}
+              title={`${s.label} ${s.segments ? s.segments.map((g) => `${g.name} ${g.value}分钟`).join(" ") : s.display}`}
+            >
+              <div className="col-plot">
+                <span className="col-val" style={{ bottom: pct(total, max) }}>
+                  {s.display}
+                </span>
+                {s.segments && (
+                  <span className="col-stack" style={{ height: pct(total, max) }}>
+                    {s.segments
+                      .filter((g) => g.value > 0)
+                      .map((g) => (
+                        <span key={g.kind} className={g.kind} style={{ flexGrow: g.value }} />
+                      ))}
+                  </span>
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      <div className="axis">
+        {stacks.map((s, i) => (
+          <span key={i} className={i === stacks.length - 1 ? "now" : ""}>
+            {s.label}
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 /** One line over time. Labels only the highest, the lowest and the latest point. */
 export function LineChart({ points, kind, name }: { points: Point[]; kind: string; name: string }) {
   const known = points.map((p, i) => ({ ...p, i })).filter((p) => p.value !== null) as (Point & {

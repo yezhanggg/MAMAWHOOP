@@ -1,4 +1,4 @@
-import type { Dashboard } from "./types";
+import type { Dashboard, WorkoutData } from "./types";
 
 /** Sample numbers for /?demo=1, so the page can be previewed without a Whoop login. */
 export function demoDashboard(): Dashboard {
@@ -11,6 +11,56 @@ export function demoDashboard(): Dashboard {
   };
   // small drift so the refresh button visibly changes something
   const drift = Math.floor(now.getTime() / 15000) % 5;
+  const todayWorkouts: WorkoutData[] = [
+    {
+      id: "demo-1",
+      sport: "walking",
+      start: at(7, 10),
+      end: at(7, 52),
+      tz: "+08:00",
+      durationMin: 42,
+      state: "scored",
+      strain: 5.1,
+      kcal: 164,
+      avgHeartRate: 98,
+      maxHeartRate: 121,
+      distanceMeter: 3120,
+      altitudeGainMeter: 24,
+      zonesMin: [4, 22, 14, 2, 0, 0],
+    },
+    {
+      id: "demo-2",
+      sport: "tai-chi",
+      start: at(9, 30),
+      end: at(10, 0),
+      tz: "+08:00",
+      durationMin: 30,
+      state: "scored",
+      strain: 3.2,
+      kcal: 82,
+      avgHeartRate: 84,
+      maxHeartRate: 102,
+      distanceMeter: null,
+      altitudeGainMeter: null,
+      zonesMin: [9, 19, 2, 0, 0, 0],
+    },
+  ];
+  const walk = (dayOffset: number, minutes: number): WorkoutData => ({
+    id: `demo-walk-${dayOffset}`,
+    sport: "walking",
+    start: at(7, 5, dayOffset),
+    end: at(7, 5 + minutes, dayOffset),
+    tz: "+08:00",
+    durationMin: minutes,
+    state: "scored",
+    strain: 3.8 + minutes / 30,
+    kcal: minutes * 4,
+    avgHeartRate: 96,
+    maxHeartRate: 118,
+    distanceMeter: minutes * 72,
+    altitudeGainMeter: 12,
+    zonesMin: [3, Math.round(minutes * 0.55), Math.round(minutes * 0.35), 0, 0, 0],
+  });
   return {
     name: "妈妈",
     profile: {
@@ -67,40 +117,7 @@ export function demoDashboard(): Dashboard {
       disturbances: 9,
     },
     naps: [{ start: at(13, 5), end: at(13, 40), tz: "+08:00", totalMin: 28 }],
-    workouts: [
-      {
-        id: "demo-1",
-        sport: "walking",
-        start: at(7, 10),
-        end: at(7, 52),
-        tz: "+08:00",
-        durationMin: 42,
-        state: "scored",
-        strain: 5.1,
-        kcal: 164,
-        avgHeartRate: 98,
-        maxHeartRate: 121,
-        distanceMeter: 3120,
-        altitudeGainMeter: 24,
-        zonesMin: [4, 22, 14, 2, 0, 0],
-      },
-      {
-        id: "demo-2",
-        sport: "tai-chi",
-        start: at(9, 30),
-        end: at(10, 0),
-        tz: "+08:00",
-        durationMin: 30,
-        state: "scored",
-        strain: 3.2,
-        kcal: 82,
-        avgHeartRate: 84,
-        maxHeartRate: 102,
-        distanceMeter: null,
-        altitudeGainMeter: null,
-        zonesMin: [9, 19, 2, 0, 0, 0],
-      },
-    ],
+    workouts: todayWorkouts,
     history: [
       [72, 412, 88, 7.4 + drift / 10, 58, 46],
       [45, 365, 74, 9.8, 61, 38],
@@ -118,6 +135,13 @@ export function demoDashboard(): Dashboard {
       strain,
       restingHeartRate,
       hrv,
+      stages: {
+        light: Math.round(sleepMin * 0.54),
+        deep: Math.round(sleepMin * 0.21),
+        rem: sleepMin - Math.round(sleepMin * 0.54) - Math.round(sleepMin * 0.21),
+        awake: 30 + ((i * 7) % 25),
+      },
+      workouts: i === 0 ? todayWorkouts : i % 3 === 2 ? [] : [walk(-i, 30 + i * 4)],
     })),
   };
 }

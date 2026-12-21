@@ -97,6 +97,9 @@ export interface DayData {
   strain: number | null;
   restingHeartRate: number | null;
   hrv: number | null;
+  /** minutes per sleep stage that night; null when there was no scored sleep */
+  stages: { light: number; deep: number; rem: number; awake: number } | null;
+  workouts: WorkoutData[];
 }
 
 export interface Dashboard {

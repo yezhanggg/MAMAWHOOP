@@ -1117,3 +1117,66 @@ html {
 :root[data-big="1"] .mini-stats {
   grid-template-columns: repeat(2, 1fr);
 }
+
+/* stacked columns */
+.col-stack {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: min(100%, 24px);
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 2px;
+}
+.col-stack span {
+  flex-basis: 0;
+  min-height: 2px;
+  background: var(--mark);
+}
+.col-stack span:last-child {
+  border-radius: 4px 4px 0 0;
+}
+
+/* per-day details */
+.day-detail {
+  border-top: 1px solid var(--line);
+  padding: 0.2rem 0;
+}
+.day-detail summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.6rem;
+  padding: 0.7rem 0;
+  cursor: pointer;
+  list-style: none;
+}
+.day-detail summary::-webkit-details-marker {
+  display: none;
+}
+.day-detail summary::after {
+  content: "›";
+  color: var(--muted);
+  font-size: 1.2rem;
+  transition: transform 0.15s;
+}
+.day-detail[open] summary::after {
+  transform: rotate(90deg);
+}
+.day-sum {
+  flex: 1;
+  text-align: right;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.day-detail .workouts {
+  margin-top: 0.8rem;
+}
+.day-detail .workout:first-child {
+  border-top: 1px solid var(--line);
+  padding-top: 1rem;
+}
+.day-detail[open] {
+  padding-bottom: 0.8rem;
+}

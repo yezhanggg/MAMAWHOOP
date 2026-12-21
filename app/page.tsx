@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ColumnChart, LineChart, Meter, SplitBar, ZoneBar, type Point } from "./charts";
+import { ColumnChart, LineChart, Meter, SplitBar, StackedColumnChart, ZoneBar, type Point, type Stack } from "./charts";
 import { sportName } from "@/lib/sports";
 import type { ApiResponse, Dashboard, DayData, SleepData, WorkoutData } from "@/lib/types";
 
@@ -464,6 +464,17 @@ function HistoryCards({ data }: { data: Dashboard }) {
   const avgStrain = average(strain.map((p) => p.value));
   const avgRhr = average(rhr.map((p) => p.value));
   const avgHrv = average(hrv.map((p) => p.value));
+  const sleepStacks: Stack[] = days.map(({ d, label }) => ({
+    label,
+    display: d.sleepMin === null ? "—" : shortDuration(d.sleepMin),
+    segments: d.stages
+      ? [
+          { kind: "deep", name: "深睡", value: d.stages.deep },
+          { kind: "rem", name: "做梦期", value: d.stages.rem },
+          { kind: "light", name: "浅睡", value: d.stages.light },
+        ]
+      : null,
+  }));
   const strainMax = Math.min(21, Math.max(10, ...strain.map((p) => p.value ?? 0)) * 1.1);
   const sleepMax = Math.max(8 * 60, ...sleep.map((p) => p.value ?? 0)) * 1.05;
 
@@ -488,11 +499,15 @@ function HistoryCards({ data }: { data: Dashboard }) {
         headline={avgSleep === null ? "—" : duration(Math.round(avgSleep))}
         note={
           <div className="legend-row">
-            <span><span className="ref-key" aria-hidden="true" />虚线是 7 天平均 · 数字是「小时:分钟」</span>
+            <span><span className="swatch light" aria-hidden="true" />浅睡</span>
+            <span><span className="swatch deep" aria-hidden="true" />深睡</span>
+            <span><span className="swatch rem" aria-hidden="true" />做梦期</span>
+            <span><span className="ref-key" aria-hidden="true" />7 天平均</span>
+            <span>数字是「小时:分钟」</span>
           </div>
         }
       >
-        <ColumnChart name="每晚睡眠时间" points={sleep} max={sleepMax} kind="sleep" reference={avgSleep} />
+        <StackedColumnChart name="每晚睡眠时间和睡眠阶段" stacks={sleepStacks} max={sleepMax} reference={avgSleep} />
       </TrendCard>
 
       <TrendCard title="活动量" headline={avgStrain === null ? "—" : avgStrain.toFixed(1)}>
@@ -506,6 +521,40 @@ function HistoryCards({ data }: { data: Dashboard }) {
       <TrendCard title="心率变异 HRV" headline={avgHrv === null ? "—" : `${Math.round(avgHrv)} 毫秒`}>
         <LineChart name="每天的心率变异" points={hrv} kind="hrv" />
       </TrendCard>
+
+      <section className="card">
+        <h2>每天明细</h2>
+        <p className="note">点开某一天，看那天的睡眠阶段和运动。</p>
+        {data.history.map((d, i) => (
+          <details className="day-detail" key={d.date}>
+            <summary>
+              <span className="day-name">{dayLabel(d, i)}</span>
+              <span className="day-sum">
+                {d.sleepMin === null ? "没有睡眠记录" : `睡了 ${duration(d.sleepMin)}`} ·{" "}
+                {d.workouts.length === 0 ? "没有运动" : `${d.workouts.length} 次运动`}
+              </span>
+            </summary>
+            {d.stages && (
+              <SplitBar
+                name="睡眠阶段"
+                parts={[
+                  { name: "浅睡", value: d.stages.light, display: duration(d.stages.light), kind: "light" },
+                  { name: "深睡", value: d.stages.deep, display: duration(d.stages.deep), kind: "deep" },
+                  { name: "做梦期", value: d.stages.rem, display: duration(d.stages.rem), kind: "rem" },
+                  { name: "醒着", value: d.stages.awake, display: duration(d.stages.awake), kind: "awake" },
+                ]}
+              />
+            )}
+            {d.workouts.length > 0 && (
+              <ul className="workouts">
+                {d.workouts.map((w) => (
+                  <WorkoutRow key={w.id} w={w} />
+                ))}
+              </ul>
+            )}
+          </details>
+        ))}
+      </section>
 
       <section className="card">
         <details className="table-view">

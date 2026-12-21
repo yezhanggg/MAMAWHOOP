@@ -263,9 +263,13 @@ export async function loadDashboard(token: string): Promise<Dashboard> {
   const cycle = cycles.records[0] ?? null;
   const recovery = recoveries.records[0] ?? null;
 
-  const workouts = cycle
-    ? await get<Page<RawWorkout>>(token, "/activity/workout", { limit: "25", start: cycle.start })
-    : { records: [] };
+  // One request covers every workout since the oldest of the 7 days (25 is the API's page limit).
+  const oldest = cycles.records[cycles.records.length - 1] ?? null;
+  const allWorkouts = oldest
+    ? (await get<Page<RawWorkout>>(token, "/activity/workout", { limit: "25", start: oldest.start })).records
+    : [];
+  const startedAt = (w: RawWorkout) => new Date(w.start).getTime();
+  const workouts = { records: cycle ? allWorkouts.filter((w) => startedAt(w) >= new Date(cycle.start).getTime()) : [] };
 
   const mainSleep = sleeps.records.find((s) => !s.nap) ?? null;
   const dayStart = cycle ? new Date(cycle.start).getTime() : Date.now() - 24 * 3600 * 1000;
@@ -275,9 +279,13 @@ export async function loadDashboard(token: string): Promise<Dashboard> {
     .reverse();
 
   // The last 7 days, matched up by Whoop's cycle id.
-  const history: DayData[] = cycles.records.map((c) => {
+  const history: DayData[] = cycles.records.map((c, index) => {
     const rec = recoveries.records.find((r) => r.cycle_id === c.id);
     const night = sleeps.records.find((s) => !s.nap && s.cycle_id === c.id);
+    const st = night?.score?.stage_summary;
+    // a day runs from its own start until the next (newer) day starts
+    const from = new Date(c.start).getTime();
+    const until = index === 0 ? Infinity : new Date(cycles.records[index - 1].start).getTime();
     return {
       date: night?.end ?? c.start,
       tz: c.timezone_offset,
@@ -287,6 +295,18 @@ export async function loadDashboard(token: string): Promise<Dashboard> {
       strain: num(c.score?.strain),
       restingHeartRate: rec?.score ? Math.round(rec.score.resting_heart_rate) : null,
       hrv: rec?.score ? Math.round(rec.score.hrv_rmssd_milli) : null,
+      stages: st
+        ? {
+            light: mins(st.total_light_sleep_time_milli),
+            deep: mins(st.total_slow_wave_sleep_time_milli),
+            rem: mins(st.total_rem_sleep_time_milli),
+            awake: mins(st.total_awake_time_milli),
+          }
+        : null,
+      workouts: allWorkouts
+        .filter((w) => startedAt(w) >= from && startedAt(w) < until)
+        .map(toWorkout)
+        .reverse(),
     };
   });
 
