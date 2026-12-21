@@ -466,3 +466,14 @@ p {
   flex-direction: column;
   text-align: center;
 }
+
+.prose h1 {
+  font-size: 1.5rem;
+  margin: 1.5rem 0 0.6rem;
+}
+.prose p {
+  margin-bottom: 0.8rem;
+}
+.prose a {
+  color: var(--accent);
+}

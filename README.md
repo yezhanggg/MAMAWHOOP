@@ -32,15 +32,22 @@ A 「大字」 button makes all text bigger, and the choice is remembered.
 
 ### 2. Register a Whoop developer app (free)
 
-1. Sign in at [developer.whoop.com](https://developer.whoop.com) with any Whoop account (yours or your mom's) and create an app.
-2. Tick these scopes: `read:recovery`, `read:cycles`, `read:sleep`, `read:workout`, `read:profile`, `offline`.
-3. Add this **Redirect URL**, using your address from step 1:
+Sign in at [developer-dashboard.whoop.com/apps/create](https://developer-dashboard.whoop.com/apps/create) with any Whoop account (yours or your mom's) and fill in the form. Replace `YOUR-SITE.vercel.app` with your address from step 1.
 
-   ```
-   https://YOUR-SITE.vercel.app/api/auth/callback
-   ```
+| Field | What to enter |
+| --- | --- |
+| Name | `WHOOP 中文看板` (shown on the Whoop consent screen) |
+| Logo | Upload `app/icon.png` from this repository (512×512) |
+| Contacts | Your email |
+| Privacy Policy | `https://YOUR-SITE.vercel.app/privacy` (this page is included in the app) |
+| Redirect URL #1 | `https://YOUR-SITE.vercel.app/api/auth/callback` |
+| Redirect URL #2 (optional) | `http://localhost:3000/api/auth/callback`, only if you want to run it on your computer |
+| Scopes | `read:recovery`, `read:cycles`, `read:sleep`, `read:workout`, `read:profile`. `read:body_measurement` is not used by this app, so leave it off. |
+| Webhooks | Leave empty. The app does not use webhooks; it fetches fresh data on every refresh. |
 
-4. Copy the **Client ID** and **Client Secret**.
+The app asks for the `offline` scope by itself at login, so she stays signed in.
+
+After you click **Create App**, copy the **Client ID** and **Client Secret**.
 
 ### 3. Add the settings in Vercel
 
