@@ -11,8 +11,12 @@ function json(body: ApiResponse, status = 200) {
 }
 
 export async function GET(req: NextRequest) {
+  // how many days of history: 7 for mom's page, up to 90 for the Body Log page
+  const asked = Number(req.nextUrl.searchParams.get("days"));
+  const days = Number.isFinite(asked) ? Math.min(90, Math.max(7, Math.round(asked))) : 7;
+
   if (req.nextUrl.searchParams.get("demo") === "1") {
-    return json({ status: "ok", demo: true, data: demoDashboard() });
+    return json({ status: "ok", demo: true, data: demoDashboard(days) });
   }
   if (!isConfigured()) return json({ status: "setup" });
 
@@ -45,11 +49,11 @@ export async function GET(req: NextRequest) {
   try {
     let data;
     try {
-      data = await loadDashboard(session.accessToken);
+      data = await loadDashboard(session.accessToken, days);
     } catch (e) {
       if (!(e instanceof WhoopError && e.status === 401) || renewed) throw e;
       await renew();
-      data = await loadDashboard(session.accessToken);
+      data = await loadDashboard(session.accessToken, days);
     }
     return withCookie(json({ status: "ok", data }));
   } catch (e) {

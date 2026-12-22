@@ -1,0 +1,16 @@
+{
+  "id": "/ye",
+  "name": "Body Log",
+  "short_name": "Body Log",
+  "lang": "en",
+  "start_url": "/ye",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#070908",
+  "theme_color": "#070908",
+  "icons": [
+    { "src": "/bodylog/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/bodylog/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/bodylog/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

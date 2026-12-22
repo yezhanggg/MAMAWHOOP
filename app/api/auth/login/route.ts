@@ -15,13 +15,13 @@ const shortLived = {
 
 export function GET(req: NextRequest) {
   const params = req.nextUrl.searchParams;
-  // which page to come back to; kept in a cookie across the trip to Whoop (also across the ?basic=1 retry)
-  const home = safeHome(params.get("next") ?? req.cookies.get(NEXT_COOKIE)?.value);
+  // ?basic=1 is the automatic retry without the optional body-measurement permission (see the callback route)
+  const basic = params.get("basic") === "1";
+  // Which page to come back to. It rides in a cookie across the trip to Whoop; only the retry reads it back.
+  const home = safeHome(params.get("next") ?? (basic ? req.cookies.get(NEXT_COOKIE)?.value : null));
   if (!isConfigured()) return NextResponse.redirect(new URL(home, req.nextUrl.origin));
 
   const state = randomBytes(16).toString("hex");
-  // ?basic=1 leaves out the optional body-measurement permission (see the callback route)
-  const basic = params.get("basic") === "1";
   const res = NextResponse.redirect(authorizeUrl(req.nextUrl.origin, state, !basic));
   res.cookies.set(STATE_COOKIE, state, shortLived);
   res.cookies.set(NEXT_COOKIE, home, shortLived);

@@ -87,6 +87,36 @@ async function get<T>(token: string, path: string, query?: Record<string, string
   return res.json() as Promise<T>;
 }
 
+/** Whoop returns at most 25 records a page; this follows `next_token` until `want` are in hand. */
+async function getAll<T>(
+  token: string,
+  path: string,
+  query: Record<string, string>,
+  want: number,
+  maxPages = 10,
+): Promise<T[]> {
+  const limit = String(Math.min(25, want));
+  const out: T[] = [];
+  let nextToken: string | null | undefined;
+  for (let page = 0; page < maxPages && out.length < want; page++) {
+    const res = await get<Page<T>>(token, path, { ...query, limit, ...(nextToken ? { nextToken } : {}) });
+    out.push(...res.records);
+    nextToken = res.next_token;
+    if (!nextToken || res.records.length === 0) break;
+  }
+  return out.slice(0, want === Infinity ? undefined : want);
+}
+
+function offsetMs(tz: string): number {
+  const m = /^([+-])(\d{2}):?(\d{2})$/.exec(tz);
+  if (!m) return 0;
+  return (m[1] === "-" ? -1 : 1) * (Number(m[2]) * 60 + Number(m[3])) * 60000;
+}
+/** Calendar date (YYYY-MM-DD) on the wearer's own clock. */
+function localDay(iso: string, tz: string, shiftHours = 0): string {
+  return new Date(new Date(iso).getTime() + offsetMs(tz) + shiftHours * 3600000).toISOString().slice(0, 10);
+}
+
 /* ---- Raw Whoop API v2 shapes (only the fields we use) ---- */
 
 interface Page<T> {
@@ -248,26 +278,41 @@ function toWorkout(w: RawWorkout): WorkoutData {
   };
 }
 
-/** Everything the page shows, in one go (6 Whoop requests; the limit is 100 per minute). */
-export async function loadDashboard(token: string): Promise<Dashboard> {
-  const [profile, body, cycles, recoveries, sleeps] = await Promise.all([
+/**
+ * Everything the pages show, in one go.
+ * 7 days (mom's page) costs 6 Whoop requests. More days means more pages of 25:
+ * 90 days is about 20 requests. Whoop's limit is 100 a minute.
+ */
+export async function loadDashboard(token: string, days = 7): Promise<Dashboard> {
+  const deep = days > 7;
+  const since = new Date(Date.now() - (days + 2) * 24 * 3600 * 1000).toISOString();
+  const [profile, body, cycleList, recoveryList, sleepList, deepWorkouts] = await Promise.all([
     get<{ first_name?: string; last_name?: string; email?: string }>(token, "/user/profile/basic").catch(() => null),
     // fails harmlessly when the body-measurement permission was not granted
     get<{ max_heart_rate?: number; height_meter?: number; weight_kilogram?: number }>(token, "/user/measurement/body").catch(() => null),
-    get<Page<RawCycle>>(token, "/cycle", { limit: "7" }),
-    get<Page<RawRecovery>>(token, "/recovery", { limit: "7" }),
-    get<Page<RawSleep>>(token, "/activity/sleep", { limit: "20" }),
+    // past 7 days, everything is asked for over the same window, so the oldest days are complete too
+    getAll<RawCycle>(token, "/cycle", deep ? { start: since } : {}, days),
+    getAll<RawRecovery>(token, "/recovery", deep ? { start: since } : {}, days),
+    deep
+      ? getAll<RawSleep>(token, "/activity/sleep", { start: since }, Infinity)
+      : getAll<RawSleep>(token, "/activity/sleep", {}, 20),
+    deep ? getAll<RawWorkout>(token, "/activity/workout", { start: since }, Infinity) : null,
   ]);
+  const cycles = { records: cycleList };
+  const recoveries = { records: recoveryList };
+  const sleeps = { records: sleepList };
 
   // A "cycle" is Whoop's day: it starts when she falls asleep and runs until the next sleep.
   const cycle = cycles.records[0] ?? null;
   const recovery = recoveries.records[0] ?? null;
 
-  // One request covers every workout since the oldest of the 7 days (25 is the API's page limit).
+  // For 7 days, one request covers every workout since the oldest day (25 is the API's page limit).
   const oldest = cycles.records[cycles.records.length - 1] ?? null;
-  const allWorkouts = oldest
-    ? (await get<Page<RawWorkout>>(token, "/activity/workout", { limit: "25", start: oldest.start })).records
-    : [];
+  const allWorkouts =
+    deepWorkouts ??
+    (oldest
+      ? (await get<Page<RawWorkout>>(token, "/activity/workout", { limit: "25", start: oldest.start })).records
+      : []);
   const startedAt = (w: RawWorkout) => new Date(w.start).getTime();
   const workouts = { records: cycle ? allWorkouts.filter((w) => startedAt(w) >= new Date(cycle.start).getTime()) : [] };
 
@@ -278,7 +323,7 @@ export async function loadDashboard(token: string): Promise<Dashboard> {
     .map((s) => ({ start: s.start, end: s.end, tz: s.timezone_offset, totalMin: toSleepMinutes(s) }))
     .reverse();
 
-  // The last 7 days, matched up by Whoop's cycle id.
+  // Day by day, matched up by Whoop's cycle id.
   const history: DayData[] = cycles.records.map((c, index) => {
     const rec = recoveries.records.find((r) => r.cycle_id === c.id);
     const night = sleeps.records.find((s) => !s.nap && s.cycle_id === c.id);
@@ -286,9 +331,36 @@ export async function loadDashboard(token: string): Promise<Dashboard> {
     // a day runs from its own start until the next (newer) day starts
     const from = new Date(c.start).getTime();
     const until = index === 0 ? Infinity : new Date(cycles.records[index - 1].start).getTime();
+    const napMilli = sleeps.records
+      .filter((s) => s.nap && new Date(s.start).getTime() >= from && new Date(s.start).getTime() < until)
+      .reduce((sum, s) => sum + (toSleepMinutes(s) ?? 0), 0);
+    const need = night?.score?.sleep_needed;
     return {
       date: night?.end ?? c.start,
       tz: c.timezone_offset,
+      // a day belongs to the date of waking up; with no sleep on record, six hours after it began
+      day: night ? localDay(night.end, night.timezone_offset) : localDay(c.start, c.timezone_offset, 6),
+      spo2: num(rec?.score?.spo2_percentage),
+      skinTemp: num(rec?.score?.skin_temp_celsius),
+      kcal: c.score ? kcal(c.score.kilojoule) : null,
+      avgHeartRate: num(c.score?.average_heart_rate),
+      maxHeartRate: num(c.score?.max_heart_rate),
+      respiratoryRate: num(night?.score?.respiratory_rate),
+      sleepEfficiency: num(night?.score?.sleep_efficiency_percentage),
+      sleepConsistency: num(night?.score?.sleep_consistency_percentage),
+      sleepStart: night?.start ?? null,
+      sleepEnd: night?.end ?? null,
+      sleepNeededMin: need
+        ? mins(
+            need.baseline_milli +
+              need.need_from_sleep_debt_milli +
+              need.need_from_recent_strain_milli +
+              need.need_from_recent_nap_milli,
+          )
+        : null,
+      inBedMin: st ? mins(st.total_in_bed_time_milli) : null,
+      disturbances: st ? st.disturbance_count : null,
+      napMin: napMilli > 0 ? napMilli : null,
       recovery: rec?.score ? Math.round(rec.score.recovery_score) : null,
       sleepMin: night ? toSleepMinutes(night) : null,
       sleepPerformance: num(night?.score?.sleep_performance_percentage),

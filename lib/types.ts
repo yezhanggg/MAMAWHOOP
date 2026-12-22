@@ -86,11 +86,13 @@ export interface WorkoutData {
   zonesMin: number[] | null;
 }
 
-/** One past day for the 7-day overview. */
+/** One past day. */
 export interface DayData {
   /** when she woke up that day (or the day's start if no sleep was recorded) */
   date: string;
   tz: string;
+  /** the calendar day this belongs to (the day of waking up), YYYY-MM-DD in the wearer's own time zone */
+  day: string;
   recovery: number | null;
   sleepMin: number | null;
   sleepPerformance: number | null;
@@ -100,6 +102,21 @@ export interface DayData {
   /** minutes per sleep stage that night; null when there was no scored sleep */
   stages: { light: number; deep: number; rem: number; awake: number } | null;
   workouts: WorkoutData[];
+  spo2: number | null;
+  skinTemp: number | null;
+  kcal: number | null;
+  avgHeartRate: number | null;
+  maxHeartRate: number | null;
+  respiratoryRate: number | null;
+  sleepEfficiency: number | null;
+  sleepConsistency: number | null;
+  sleepStart: string | null;
+  sleepEnd: string | null;
+  sleepNeededMin: number | null;
+  inBedMin: number | null;
+  disturbances: number | null;
+  /** minutes napped during the day */
+  napMin: number | null;
 }
 
 export interface Dashboard {

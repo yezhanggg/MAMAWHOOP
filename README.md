@@ -16,12 +16,33 @@ A 「大字」 button makes all text bigger, and the choice is remembered.
 
 ## Two pages
 
-| Address | For | Look |
+| Address | For | What it is |
 | --- | --- | --- |
-| `/` | Mom | Simplified Chinese, large rounded cards, 大字 button |
-| `/ye` | Ye | English, "Body Log" terminal-style theme |
+| `/` | Mom | 妈妈的健康: Simplified Chinese, large rounded cards, three tabs, 大字 button |
+| `/ye` | Ye | Body Log: English, the data drawn around one human figure |
 
-Both pages show the same sections and the data of whoever is signed in **in that browser**. Each person signs in on their own phone with their own Whoop account. The text for both languages lives side by side in `app/dashboard.tsx`.
+The two pages share the sign-in and the data layer and nothing else. Mom's page lives in `app/page.tsx`, `app/charts.tsx` and `app/globals.css`. Body Log lives entirely in `app/ye/` with its own stylesheet (`app/ye/bodylog.css`, every rule scoped under `.bl`), so changing one page cannot restyle the other.
+
+Each page shows the data of whoever is signed in **in that browser**. Each person signs in on their own phone with their own Whoop account.
+
+### Body Log (`/ye`)
+
+<img src="docs/bodylog.jpg" alt="Body Log on a wide screen, with sample data" width="720">
+
+- **The figure.** A front-facing body with six organs: brain, heart, lungs, metabolism, skin, muscle. The heart beats at the day's resting heart rate and the lungs breathe at its respiratory rate. Press an organ to open its reading.
+- **The day dial.** Every loaded day is a bar round the body. Click a bar or drag round the ring to move through days. It can show recovery, sleep performance, day strain or HRV.
+- **Ten readings.** Sleep, respiration, blood oxygen, energy and workouts on one side; recovery, HRV, resting heart rate, skin temperature and strain on the other. Each shows the day's figure, a ring or a 14-day spark, the difference from the range average, and a badge when it is the 14-day high or low. On a wide screen a beam ties each card to its organ.
+- **Inspector.** Press a card to see where the value sits in the range, its trend and the related readings.
+- **Charts.** Four groups: recovery, sleep, training, vitals.
+- **Time-lapse.** Plays the days forward at 1×, 2× or 4×.
+- **Range.** 7, 14, 30 or 90 days. The page loads 90 days from Whoop (about 20 requests; the limit is 100 a minute) and refreshes every 10 minutes while open.
+- **Keyboard.** ← → days, ⇧ ← → weeks, 1–4 dial, Space time-lapse, I inspect, O charts, R refresh, ? for the full list.
+
+Below 1000px wide the body sits on top and the readings form a grid beneath it.
+
+`/ye` has its own name, icon and web-app manifest (`public/bodylog/manifest.webmanifest`, start address `/ye`), so **Add to Home Screen** from `/ye` installs Body Log and opens `/ye`, while the same action on `/` installs mom's page. Sign in once inside each installed app: an iPhone keeps a home-screen app's sign-in separate from Safari's.
+
+Preview it without an account at `/ye?demo=1`.
 
 ## Refreshing
 
@@ -119,6 +140,6 @@ npm run dev
 - Next.js (App Router). No database.
 - `lib/whoop.ts` talks to the Whoop API v2 (`/developer/v2/cycle`, `/recovery`, `/activity/sleep`, `/activity/workout`, `/user/profile/basic`).
 - Her Whoop tokens are stored in an encrypted, httpOnly cookie on her phone (`lib/session.ts`); the client secret stays on the server.
-- One refresh costs 6 Whoop requests. Whoop's default limit is 100 per minute and 10,000 per day.
+- One refresh of mom's page costs 6 Whoop requests; Body Log's 90 days cost about 20. Whoop's default limit is 100 per minute and 10,000 per day.
 - Whoop limits a new developer app to a small number of users without review, which is fine for one family.
 - To switch to Traditional Chinese, the text lives in `app/page.tsx` and `lib/sports.ts`.
