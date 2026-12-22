@@ -86,7 +86,7 @@ export function StackedColumnChart({
             <div
               className="col"
               key={i}
-              title={`${s.label} ${s.segments ? s.segments.map((g) => `${g.name} ${g.value}分钟`).join(" ") : s.display}`}
+              title={`${s.label} ${s.segments ? s.segments.map((g) => `${g.name} ${g.value}`).join(" · ") : s.display}`}
             >
               <div className="col-plot">
                 <span className="col-val" style={{ bottom: pct(total, max) }}>
@@ -118,12 +118,12 @@ export function StackedColumnChart({
 }
 
 /** One line over time. Labels only the highest, the lowest and the latest point. */
-export function LineChart({ points, kind, name }: { points: Point[]; kind: string; name: string }) {
+export function LineChart({ points, kind, name, empty }: { points: Point[]; kind: string; name: string; empty: string }) {
   const known = points.map((p, i) => ({ ...p, i })).filter((p) => p.value !== null) as (Point & {
     i: number;
     value: number;
   })[];
-  if (known.length < 2) return <p className="pending">数据还不够画出趋势。</p>;
+  if (known.length < 2) return <p className="pending">{empty}</p>;
   const lo = Math.min(...known.map((p) => p.value));
   const hi = Math.max(...known.map((p) => p.value));
   const span = hi - lo || 1;
@@ -201,21 +201,22 @@ export function SplitBar({ parts, name }: { parts: Part[]; name: string }) {
 }
 
 /** Thin split bar with an inline legend, for a workout's intensity zones. */
-export function ZoneBar({ zones, names }: { zones: number[]; names: string[] }) {
+export function ZoneBar({ zones, names, minute }: { zones: number[]; names: string[]; minute: string }) {
   const shown = zones.map((m, i) => ({ m, i })).filter((z) => z.m >= 1);
   if (shown.length === 0) return null;
   return (
-    <div className="zones" role="img" aria-label={`强度：${shown.map((z) => `${names[z.i]} ${z.m}分钟`).join("，")}`}>
+    <div className="zones" role="img" aria-label={shown.map((z) => `${names[z.i]} ${z.m}${minute}`).join(", ")}>
       <div className="zone-bar">
         {shown.map((z) => (
-          <span key={z.i} className={`zone-${z.i}`} style={{ flexGrow: z.m }} title={`${names[z.i]} ${z.m}分钟`} />
+          <span key={z.i} className={`zone-${z.i}`} style={{ flexGrow: z.m }} title={`${names[z.i]} ${z.m}${minute}`} />
         ))}
       </div>
       <div className="zone-legend">
         {shown.map((z) => (
           <span key={z.i}>
             <span className={`swatch zone-${z.i}`} aria-hidden="true" />
-            {names[z.i]} {z.m}分
+            {names[z.i]} {z.m}
+            {minute}
           </span>
         ))}
       </div>

@@ -14,6 +14,15 @@ A 「大字」 button makes all text bigger, and the choice is remembered.
 
 <img src="docs/preview.png" alt="Preview of the dashboard with sample data" width="320">
 
+## Two pages
+
+| Address | For | Look |
+| --- | --- | --- |
+| `/` | Mom | Simplified Chinese, large rounded cards, 大字 button |
+| `/ye` | Ye | English, "Body Log" terminal-style theme |
+
+Both pages show the same sections and the data of whoever is signed in **in that browser**. Each person signs in on their own phone with their own Whoop account. The text for both languages lives side by side in `app/dashboard.tsx`.
+
 ## Refreshing
 
 - A bar at the bottom of the screen switches between 今天, 睡眠 and 7天. The **刷新** button sits next to it and fetches the newest data from Whoop straight away.

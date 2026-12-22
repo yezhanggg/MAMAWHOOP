@@ -60,7 +60,14 @@ const SPORTS: Record<string, string> = {
   other: "其他运动",
 };
 
-export function sportName(raw: string): string {
+export function sportName(raw: string, en = false): string {
+  if (en) {
+    // "hiking/rucking" -> "Hiking / Rucking", "functional-fitness" -> "Functional Fitness"
+    return raw
+      .replace(/[-_]+/g, " ")
+      .replace(/\s*\/\s*/g, " / ")
+      .replace(/\b[a-z]/g, (c) => c.toUpperCase());
+  }
   const key = raw.toLowerCase().replace(/[^a-z]/g, "");
   return SPORTS[key] ?? raw;
 }
