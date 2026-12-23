@@ -73,22 +73,13 @@
   display: contents;
 }
 
-/* ---------- ambient: zone glow and film grain ---------- */
+/* ---------- ambient: a quiet glow in the day's zone colour ---------- */
 
-.bl-ambient,
-.bl-grain {
+.bl-ambient {
   position: fixed;
   inset: 0;
   pointer-events: none;
-}
-.bl-ambient {
-  background:
-    radial-gradient(58% 46% at 50% 34%, color-mix(in srgb, var(--zone) 17%, transparent), transparent 72%),
-    radial-gradient(40% 30% at 50% 104%, color-mix(in srgb, var(--zone) 8%, transparent), transparent 70%);
-}
-.bl-grain {
-  opacity: 0.06;
-  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 0.9 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  background: radial-gradient(52% 40% at 50% 36%, color-mix(in srgb, var(--zone) 9%, transparent), transparent 72%);
 }
 
 /* ---------- type and small parts ---------- */
@@ -132,9 +123,7 @@
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 22px;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.05),
-    0 30px 60px -32px rgba(0, 0, 0, 0.9);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
 }
 
 .bl-icon {
@@ -410,32 +399,6 @@
   transform: translate(calc(var(--px, 0) * -5px), calc(var(--py, 0) * -4px));
   transition: transform 0.6s var(--ease);
 }
-.bl-orbit-rings {
-  position: absolute;
-  inset: 25%;
-  border-radius: 50%;
-  border: 1px dashed rgba(255, 255, 255, 0.07);
-  animation: bl-rotate 90s linear infinite;
-}
-.bl-orbit-rings::before,
-.bl-orbit-rings::after {
-  content: "";
-  position: absolute;
-  border-radius: 50%;
-}
-.bl-orbit-rings::before {
-  top: -3px;
-  left: 50%;
-  width: 5px;
-  height: 5px;
-  margin-left: -2.5px;
-  background: var(--zone-hi);
-  box-shadow: 0 0 10px var(--zone);
-}
-.bl-orbit-rings::after {
-  inset: -9%;
-  border: 1px solid rgba(255, 255, 255, 0.04);
-}
 .bl-dial-label {
   position: absolute;
   left: 50%;
@@ -475,7 +438,7 @@
 .bl-dial-range {
   fill: none;
   stroke: var(--ink);
-  stroke-opacity: 0.6;
+  stroke-opacity: 0.35;
   stroke-width: 1.5;
   stroke-linecap: round;
 }
@@ -525,7 +488,7 @@
   width: 100%;
   height: 100%;
   overflow: visible;
-  filter: drop-shadow(0 0 22px color-mix(in srgb, var(--zone) 26%, transparent));
+  filter: drop-shadow(0 0 14px color-mix(in srgb, var(--zone) 14%, transparent));
 }
 .bl-outline use {
   fill: none;
@@ -541,12 +504,6 @@
 }
 .bl-figure[data-skin="active"] .bl-outline {
   filter: drop-shadow(0 0 4px rgba(242, 241, 234, 0.75));
-}
-.bl-contours {
-  fill: none;
-  stroke: var(--ink);
-  stroke-opacity: 0.065;
-  stroke-width: 0.6;
 }
 .bl-core {
   animation: bl-core 5s ease-in-out infinite;
@@ -640,8 +597,7 @@
   overflow: visible;
   pointer-events: none;
 }
-.bl-beam,
-.bl-beam-pulse {
+.bl-beam {
   fill: none;
   stroke: currentColor;
   stroke-linecap: round;
@@ -651,26 +607,10 @@
 }
 .bl-beam {
   stroke-width: 1;
-  opacity: 0.2;
-}
-.bl-beam-pulse {
-  stroke-width: 1.6;
-  stroke-dasharray: 6 94;
-  stroke-dashoffset: 100;
-  opacity: 0.95;
-  animation: bl-beam 3.4s linear infinite;
-}
-.bl-beams g:nth-child(2n) .bl-beam-pulse {
-  animation-delay: -1.1s;
-}
-.bl-beams g:nth-child(3n) .bl-beam-pulse {
-  animation-delay: -2.3s;
+  opacity: 0.1;
 }
 .bl-beams g[data-state="dim"] .bl-beam {
   opacity: 0.06;
-}
-.bl-beams g[data-state="dim"] .bl-beam-pulse {
-  opacity: 0;
 }
 .bl-beams g[data-state="active"] .bl-beam {
   opacity: 0.75;
@@ -804,12 +744,8 @@
   letter-spacing: 0.09em;
   background: var(--surface);
 }
-.bl-card:has(.bl-badge) .bl-eyebrow em {
-  display: none;
-}
 .bl-badge-short,
-.bl:not([data-wide]) .bl-badge-long,
-.bl:not([data-wide]) .bl-eyebrow em {
+.bl:not([data-wide]) .bl-badge-long {
   display: none;
 }
 .bl:not([data-wide]) .bl-badge-short {
@@ -1713,11 +1649,6 @@
     transform: rotate(360deg);
   }
 }
-@keyframes bl-rotate {
-  to {
-    transform: rotate(360deg);
-  }
-}
 @keyframes bl-scan {
   from {
     transform: translateY(0);
@@ -1766,11 +1697,6 @@
     transform: scale(2.3);
   }
 }
-@keyframes bl-beam {
-  to {
-    stroke-dashoffset: 0;
-  }
-}
 
 /* prefers-reduced-motion stops every loop and entrance */
 @media (prefers-reduced-motion: reduce) {
@@ -1779,9 +1705,6 @@
   .bl *::after {
     animation: none !important;
     transition: none !important;
-  }
-  .bl-beam-pulse {
-    display: none;
   }
   .bl[data-wide] .bl-figure-wrap {
     transform: translate(-50%, -50%);

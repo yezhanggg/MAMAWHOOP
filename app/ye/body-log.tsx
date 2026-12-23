@@ -363,7 +363,7 @@ export default function BodyLog() {
     return (
       <div className="bl bl-center">
         <div className="bl-boot" aria-hidden="true">
-          <Figure zone={{ base: C.green, hi: C.greenHi }} bpm={null} rpm={null} focus={null} onOrgan={() => {}} onHover={() => {}} />
+          <Figure scan zone={{ base: C.green, hi: C.greenHi }} bpm={null} rpm={null} focus={null} onOrgan={() => {}} onHover={() => {}} />
         </div>
         <p className="bl-eyebrow" role="status">
           Calibrating body scan
@@ -462,7 +462,6 @@ export default function BodyLog() {
     <div className="bl-center-col" ref={centerRef}>
       {size > 10 && (
         <div className="bl-orbit" style={{ width: size, height: size }}>
-          <div className="bl-orbit-rings" aria-hidden="true" />
           <div className="bl-dial-wrap">
             <Dial
               size={size}
@@ -587,7 +586,6 @@ export default function BodyLog() {
       style={{ "--zone": zoneColor.base, "--zone-hi": zoneColor.hi } as React.CSSProperties}
     >
       <div className="bl-ambient" aria-hidden="true" />
-      <div className="bl-grain" aria-hidden="true" />
 
       <div className="bl-page">
         <header className="bl-bar">
@@ -653,7 +651,6 @@ export default function BodyLog() {
                       return (
                         <g key={b.id} data-state={focusOf(b.id)} style={{ color }}>
                           <path className="bl-beam" d={b.d} />
-                          <path className="bl-beam-pulse" d={b.d} pathLength={100} />
                         </g>
                       );
                     })}

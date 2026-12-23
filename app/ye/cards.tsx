@@ -5,7 +5,6 @@ import { sportName } from "@/lib/sports";
 import type { Day, Metric } from "./model";
 import {
   C,
-  ORGAN_NAMES,
   ZONES,
   deltaTone,
   fmtDuration,
@@ -193,7 +192,6 @@ export function OrbitCard({ metric, days, selected, rangeDays, rangeLabel, state
       <span className="bl-eyebrow">
         <i style={{ background: color.base }} aria-hidden="true" />
         {metric.name}
-        <em>{ORGAN_NAMES[metric.organ]}</em>
       </span>
       <span className="bl-card-main">
         <span className="bl-num">

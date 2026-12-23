@@ -49,9 +49,6 @@ const HALF =
 
 const MIRROR = "translate(200 0) scale(-1 1)";
 
-/** Faint horizontal contour lines, like a scan read-out. */
-const CONTOURS = Array.from({ length: 60 }, (_, i) => `M30 ${18 + i * 7}H170`).join("");
-
 interface Props {
   /** colour of the day's recovery zone: tints the heart, the scan and the core glow */
   zone: { base: string; hi: string };
@@ -63,9 +60,11 @@ interface Props {
   focus: Organ | null;
   onOrgan: (organ: Organ) => void;
   onHover: (organ: Organ | null) => void;
+  /** a scan line sweeps down the body; only the loading screen uses it */
+  scan?: boolean;
 }
 
-export function Figure({ zone, bpm, rpm, focus, onOrgan, onHover }: Props) {
+export function Figure({ zone, bpm, rpm, focus, onOrgan, onHover, scan = false }: Props) {
   const state = (organ: Organ) => (focus === null ? "idle" : focus === organ ? "active" : "dim");
   const hit = (organ: Organ) => ({
     role: "button" as const,
@@ -106,7 +105,7 @@ export function Figure({ zone, bpm, rpm, focus, onOrgan, onHover }: Props) {
           <stop offset="1" stopColor={C.ink} stopOpacity="0.03" />
         </linearGradient>
         <radialGradient id="bl-core" cx="0.5" cy="0.5" r="0.5">
-          <stop offset="0" stopColor={zone.base} stopOpacity="0.5" />
+          <stop offset="0" stopColor={zone.base} stopOpacity="0.32" />
           <stop offset="1" stopColor={zone.base} stopOpacity="0" />
         </radialGradient>
         <linearGradient id="bl-scan" x1="0" y1="0" x2="0" y2="1">
@@ -125,8 +124,7 @@ export function Figure({ zone, bpm, rpm, focus, onOrgan, onHover }: Props) {
       {/* what shows through the skin */}
       <g clipPath="url(#bl-body-clip)">
         <ellipse className="bl-core" cx="100" cy="128" rx="62" ry="78" fill="url(#bl-core)" />
-        <path className="bl-contours" d={CONTOURS} />
-        <rect className="bl-scanline" x="20" y="-70" width="160" height="70" fill="url(#bl-scan)" />
+        {scan && <rect className="bl-scanline" x="20" y="-70" width="160" height="70" fill="url(#bl-scan)" />}
       </g>
 
       <g className="bl-outline">
