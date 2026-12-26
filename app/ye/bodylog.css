@@ -1723,3 +1723,127 @@
 .bl-plot-title:first-of-type {
   margin-top: 4px;
 }
+
+/* ---------- stats on a photo ---------- */
+
+.bl-share {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  z-index: 42;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: min(520px, calc(100vw - 16px));
+  max-height: calc(100dvh - 16px);
+  padding: 16px;
+  overflow-y: auto;
+  translate: -50% -50%;
+  background: #0f1312;
+  animation: bl-fade 0.3s ease both;
+}
+.bl-share header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.bl-share h2 {
+  margin-top: 3px;
+  font-size: 20px;
+  font-weight: 500;
+  letter-spacing: -0.03em;
+}
+.bl-share-stage {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 14px;
+  background: #000;
+}
+.bl-share-stage canvas {
+  display: block;
+  width: 100%;
+  max-height: 58dvh;
+  object-fit: contain;
+  cursor: grab;
+  touch-action: none;
+}
+.bl-share-stage canvas:active {
+  cursor: grabbing;
+}
+.bl-share-hint,
+.bl-share-status {
+  font-size: 12.5px;
+  color: var(--ink-3);
+  text-align: center;
+}
+.bl-share-status {
+  color: var(--ink-2);
+}
+.bl-share-size {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.bl-share-size input {
+  flex: 1;
+  accent-color: var(--ink);
+}
+.bl-share-actions {
+  display: flex;
+  gap: 8px;
+}
+.bl-share-actions > * {
+  flex: 1;
+  height: 40px;
+  cursor: pointer;
+}
+.bl-share-drop {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 44px 24px;
+  border-radius: 16px;
+  border: 1px dashed rgba(255, 255, 255, 0.2);
+  text-align: center;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+.bl-share-drop:hover {
+  background: rgba(255, 255, 255, 0.03);
+}
+.bl-share-drop svg {
+  width: 30px;
+  height: 30px;
+  fill: none;
+  stroke: var(--ink-2);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.bl-share-drop b {
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.bl-share-drop span {
+  max-width: 300px;
+  font-size: 13px;
+  color: var(--ink-3);
+}
+
+/* phone toolbar: the small actions share a row, the main one gets its own */
+.bl:not([data-wide]) .bl-toolbar-play {
+  flex-wrap: wrap;
+}
+.bl:not([data-wide]) .bl-toolbar-play .bl-pill {
+  flex: 1;
+}
+.bl:not([data-wide]) .bl-toolbar-play .bl-pill-mono {
+  flex: 0 0 auto;
+}
+.bl:not([data-wide]) .bl-toolbar-play .bl-pill-ink {
+  flex: 1 1 100%;
+  height: 40px;
+}

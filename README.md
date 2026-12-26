@@ -35,6 +35,7 @@ Each page shows the data of whoever is signed in **in that browser**. Each perso
 - **Inspector.** Press a card to see where the value sits in the range, its trend and the related readings.
 - **Charts.** Four groups: recovery, sleep, training, vitals.
 - **Time-lapse.** Plays the days forward at 1×, 2× or 4×.
+- **Photo.** Choose one of your own photos and the day's sleep, recovery and strain are drawn on top as three rings. Drag to place them, set their size, and save. On a phone the save button opens the share sheet, where Save Image puts the picture in the photo album. The photo never leaves the device.
 - **Range.** 7, 14, 30 or 90 days. The page loads 90 days from Whoop (about 20 requests; the limit is 100 a minute) and refreshes every 10 minutes while open.
 - **Keyboard.** ← → days, ⇧ ← → weeks, 1–4 dial, Space time-lapse, I inspect, O charts, R refresh, ? for the full list.
 

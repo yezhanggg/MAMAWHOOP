@@ -71,6 +71,8 @@ const ICONS = {
   out: "M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10",
   charts: "M5 20v-6M12 20V5M19 20v-9",
   arrow: "M5 12h14M13 6l6 6-6 6",
+  photo: "M4 6h16v12H4zM4 15l4.500-4.500 4 4 2.500-2.500L20 17M15.500 9.500h.01",
+  save: "M12 4v11M7.500 10.500 12 15l4.500-4.500M5 19h14",
 } as const;
 
 export function Icon({ name }: { name: keyof typeof ICONS }) {

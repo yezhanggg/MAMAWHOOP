@@ -20,6 +20,7 @@ import {
   type Organ,
   type SheetTab,
 } from "./model";
+import { Share } from "./share";
 import { SHEET_TABS, Sheet } from "./sheet";
 import { Icon, IconButton, Segmented, useSize } from "./ui";
 
@@ -49,6 +50,7 @@ const SHORTCUTS: [string, string][] = [
   ["I", "Inspect recovery / close"],
   ["↑ ↓", "Previous / next reading (while inspecting)"],
   ["O", "Open the full charts"],
+  ["P", "Put your stats on a photo"],
   ["R", "Refresh from WHOOP"],
   ["?", "This list"],
   ["Esc", "Stop playback, or close what is open"],
@@ -92,6 +94,7 @@ export default function BodyLog() {
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState<(typeof SPEEDS)[number]>(1);
   const [keysOpen, setKeysOpen] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
   const [wide, setWide] = useState(false);
   const [viewport, setViewport] = useState(800);
 
@@ -247,7 +250,8 @@ export default function BodyLog() {
     const target = e.target as HTMLElement | null;
     if (target && /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)) return;
     if (e.key === "Escape") {
-      if (keysOpen) setKeysOpen(false);
+      if (shareOpen) setShareOpen(false);
+      else if (keysOpen) setKeysOpen(false);
       else if (sheet) setSheet(null);
       else if (inspect) setInspect(null);
       else if (playing) setPlaying(false);
@@ -256,7 +260,7 @@ export default function BodyLog() {
       return;
     }
     // global shortcuts stand down while an overlay is open
-    if (sheet || keysOpen) return;
+    if (sheet || keysOpen || shareOpen) return;
     const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
     if (inspect && (key === "ArrowUp" || key === "ArrowDown")) {
       const at = METRICS.findIndex((m) => m.id === inspect);
@@ -274,6 +278,7 @@ export default function BodyLog() {
       togglePlay();
     } else if (key === "i") openInspector(inspect ? null : "recovery");
     else if (key === "o") setSheet(inspect ? metricById(inspect).tab : "recovery");
+    else if (key === "p") setShareOpen(true);
     else if (key === "r") load(true);
     else if (key === "?") setKeysOpen(true);
     else return;
@@ -552,6 +557,10 @@ export default function BodyLog() {
         >
           {speed}×
         </button>
+        <button className="bl-pill" onClick={() => setShareOpen(true)} aria-label="Put your stats on a photo">
+          <Icon name="photo" />
+          Photo
+        </button>
         <button className="bl-pill bl-pill-ink" onClick={() => setSheet(SHEET_TABS[0].id)}>
           <Icon name="charts" />
           Open charts
@@ -703,6 +712,8 @@ export default function BodyLog() {
           }}
         />
       )}
+
+      {shareOpen && <Share day={d} dayName={day ? dayLabel(day) : "today"} onClose={() => setShareOpen(false)} />}
 
       {keysOpen && (
         <>
