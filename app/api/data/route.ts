@@ -5,6 +5,8 @@ import type { ApiResponse } from "@/lib/types";
 import { WhoopError, loadDashboard, refreshSession } from "@/lib/whoop";
 
 export const dynamic = "force-dynamic";
+// a long history is many Whoop requests in a row; give the function time to finish them
+export const maxDuration = 60;
 
 function json(body: ApiResponse, status = 200) {
   return NextResponse.json(body, { status, headers: { "Cache-Control": "no-store" } });

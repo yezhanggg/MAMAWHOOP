@@ -105,8 +105,17 @@ export default function BodyLog() {
     const started = Date.now();
     try {
       const isDemo = new URLSearchParams(window.location.search).get("demo") === "1";
-      const res = await fetch(`/api/data?days=${DAYS_LOADED}${isDemo ? "&demo=1" : ""}`, { cache: "no-store" });
-      const body = (await res.json()) as ApiResponse;
+      // Ask for the full history; if that fails, settle for less rather than show nothing.
+      let body: ApiResponse = { status: "error", message: "" };
+      for (const span of [DAYS_LOADED, 90, 30]) {
+        try {
+          const res = await fetch(`/api/data?days=${span}${isDemo ? "&demo=1" : ""}`, { cache: "no-store" });
+          body = (await res.json()) as ApiResponse;
+        } catch {
+          body = { status: "error", message: "" };
+        }
+        if (body.status !== "error") break;
+      }
       if (body.status === "ok") {
         setData(body.data);
         setDemo(Boolean(body.demo));

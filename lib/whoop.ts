@@ -79,10 +79,13 @@ export function refreshSession(session: Session): Promise<Session> {
 
 async function get<T>(token: string, path: string, query?: Record<string, string>): Promise<T> {
   const qs = query ? `?${new URLSearchParams(query)}` : "";
-  const res = await fetch(`${API}${path}${qs}`, {
-    headers: { Authorization: `Bearer ${token}` },
-    cache: "no-store",
-  });
+  const ask = () => fetch(`${API}${path}${qs}`, { headers: { Authorization: `Bearer ${token}` }, cache: "no-store" });
+  let res = await ask();
+  // Whoop asked us to slow down, or hiccuped: wait a moment and try once more
+  if (res.status === 429 || res.status >= 500) {
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    res = await ask();
+  }
   if (!res.ok) throw new WhoopError(res.status, `${path} -> ${res.status}`);
   return res.json() as Promise<T>;
 }
