@@ -60,8 +60,9 @@ export function headlines(d: DayData | null): Headline[] {
 /** Radii for three rings drawn in a square of `size` CSS pixels. */
 export function ringGeometry(size: number) {
   const R = size / 2;
-  const line = Math.max(9, Math.min(18, size * 0.032));
-  const gap = Math.max(5, line * 0.5);
+  // thin lines with clear air between them
+  const line = Math.max(3.5, Math.min(6, size * 0.011));
+  const gap = Math.max(9, size * 0.028);
   const radii = [0, 1, 2].map((i) => R - 10 - line / 2 - i * (line + gap));
   return { R, line, radii, inner: radii[2] - line / 2 };
 }
