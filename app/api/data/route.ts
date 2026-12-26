@@ -11,9 +11,9 @@ function json(body: ApiResponse, status = 200) {
 }
 
 export async function GET(req: NextRequest) {
-  // how many days of history: 7 for mom's page, up to 90 for the Body Log page
+  // how many days of history: 7 for mom's page, up to 180 for the Body Log page
   const asked = Number(req.nextUrl.searchParams.get("days"));
-  const days = Number.isFinite(asked) ? Math.min(90, Math.max(7, Math.round(asked))) : 7;
+  const days = Number.isFinite(asked) ? Math.min(180, Math.max(7, Math.round(asked))) : 7;
 
   if (req.nextUrl.searchParams.get("demo") === "1") {
     return json({ status: "ok", demo: true, data: demoDashboard(days) });

@@ -2235,3 +2235,19 @@
 .bl .bl-plot-title:first-of-type {
   margin-top: 0;
 }
+
+/* the page behind a pop-up blurs right out */
+.bl-scrim {
+  background: rgba(4, 5, 5, 0.5);
+  backdrop-filter: blur(22px) saturate(1.2);
+  -webkit-backdrop-filter: blur(22px) saturate(1.2);
+}
+
+/* Blur the page itself as well: this works even where a backdrop blur does not. */
+.bl-page {
+  transition: filter 0.35s ease;
+}
+.bl[data-overlay] .bl-page {
+  filter: blur(16px);
+  pointer-events: none;
+}

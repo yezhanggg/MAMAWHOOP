@@ -35,7 +35,7 @@ Each page shows the data of whoever is signed in **in that browser**. Each perso
 - **Reading card.** Tap a number, a card or an organ for a centred card: the value, where it sits in the range, its trend and related readings.
 - **Charts.** Four groups: recovery, sleep, training, vitals.
 - **Photo.** Choose one of your own photos and the day's sleep, recovery and strain are drawn on top as three rings. Drag to place them, set their size, and save. On a phone the save button opens the share sheet, where Save Image puts the picture in the photo album. The photo never leaves the device.
-- **Range.** 7, 14, 30 or 90 days. The page loads 90 days from Whoop (about 20 requests; the limit is 100 a minute) and refreshes every 10 minutes while open.
+- **Range.** 7, 14, 30 or 90 days, or All. The page loads up to 180 days from Whoop (about 25 requests for 120 days; the limit is 100 a minute) and refreshes every 10 minutes while open.
 - **Keyboard.** ← → days, ⇧ ← → weeks, I inspect, O charts, P photo, R refresh, ? for the full list.
 
 Below 1000px wide the body and the three big figures sit on top and the other seven readings form a grid beneath.
@@ -140,6 +140,6 @@ npm run dev
 - Next.js (App Router). No database.
 - `lib/whoop.ts` talks to the Whoop API v2 (`/developer/v2/cycle`, `/recovery`, `/activity/sleep`, `/activity/workout`, `/user/profile/basic`).
 - Her Whoop tokens are stored in an encrypted, httpOnly cookie on her phone (`lib/session.ts`); the client secret stays on the server.
-- One refresh of mom's page costs 6 Whoop requests; Body Log's 90 days cost about 20. Whoop's default limit is 100 per minute and 10,000 per day.
+- One refresh of mom's page costs 6 Whoop requests; Body Log's history costs about 25 for 120 days. Whoop's default limit is 100 per minute and 10,000 per day.
 - Whoop limits a new developer app to a small number of users without review, which is fine for one family.
 - To switch to Traditional Chinese, the text lives in `app/page.tsx` and `lib/sports.ts`.

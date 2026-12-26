@@ -25,8 +25,9 @@ import { SHEET_TABS, Sheet } from "./sheet";
 import { Icon, IconButton, Segmented, useSize } from "./ui";
 
 /** How much history the page asks Whoop for: the charts and the range averages use it. */
-const DAYS_LOADED = 90;
-const RANGES = [7, 14, 30, 90] as const;
+const DAYS_LOADED = 180;
+/** The last choice is everything that was loaded. */
+const RANGES = [7, 14, 30, 90, DAYS_LOADED] as const;
 type Range = (typeof RANGES)[number];
 const REFRESH_MS = 10 * 60 * 1000;
 
@@ -189,7 +190,7 @@ export default function BodyLog() {
       const target = days[i];
       if (!target) return;
       setSelectedKey(i === days.length - 1 ? null : target.key);
-      if (i < days.length - range) setRange(RANGES.find((r) => days.length - r <= i) ?? 90);
+      if (i < days.length - range) setRange(RANGES.find((r) => days.length - r <= i) ?? DAYS_LOADED);
     },
     [days, range],
   );
@@ -386,7 +387,7 @@ export default function BodyLog() {
       label="Range"
       value={String(range)}
       onChange={(id) => setRange(Number(id) as Range)}
-      options={RANGES.map((r) => ({ id: String(r), label: `${r}D`, hint: `Compare against the last ${r} days` }))}
+      options={RANGES.map((r) => ({ id: String(r), label: r === DAYS_LOADED ? "All" : `${r}D` }))}
     />
   );
   // Cards sit in orbit: the top and bottom ones lean in to follow the curve of the rings.
@@ -511,6 +512,7 @@ export default function BodyLog() {
     <div
       className="bl"
       data-wide={wide || undefined}
+      data-overlay={inspect || sheet || shareOpen || keysOpen ? "" : undefined}
       style={{ "--zone": zoneColor.base, "--zone-hi": zoneColor.hi } as React.CSSProperties}
     >
       <div className="bl-ambient" aria-hidden="true" />
@@ -585,7 +587,6 @@ export default function BodyLog() {
                   {leftCol}
                   {centerCol}
                   {rightCol}
-                  {inspector}
                 </section>
                 {toolbar}
                 <footer className="bl-status">
@@ -607,12 +608,14 @@ export default function BodyLog() {
                   {rightCol}
                 </section>
                 <footer className="bl-status">{source}</footer>
-                {inspector}
               </>
             )}
           </>
         )}
       </div>
+
+      {/* pop-ups live outside the page, so the page behind them can blur */}
+      {inspector}
 
       {sheet && (
         <Sheet

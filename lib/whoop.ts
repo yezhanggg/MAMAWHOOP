@@ -93,7 +93,8 @@ async function getAll<T>(
   path: string,
   query: Record<string, string>,
   want: number,
-  maxPages = 10,
+  // 12 pages of 25 is 300 records: room for 180 days of sleeps with naps, or of workouts
+  maxPages = 12,
 ): Promise<T[]> {
   const limit = String(Math.min(25, want));
   const out: T[] = [];
@@ -281,7 +282,7 @@ function toWorkout(w: RawWorkout): WorkoutData {
 /**
  * Everything the pages show, in one go.
  * 7 days (mom's page) costs 6 Whoop requests. More days means more pages of 25:
- * 90 days is about 20 requests. Whoop's limit is 100 a minute.
+ * 120 days is about 25 requests, 180 about 35. Whoop's limit is 100 a minute.
  */
 export async function loadDashboard(token: string, days = 7): Promise<Dashboard> {
   const deep = days > 7;
