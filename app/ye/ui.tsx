@@ -64,8 +64,6 @@ const ICONS = {
   left: "M15 5l-7 7 7 7",
   right: "M9 5l7 7-7 7",
   refresh: "M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5",
-  play: "M8 5.500v13l11-6.500z",
-  pause: "M8 5v14M16 5v14",
   close: "M6 6l12 12M18 6L6 18",
   keys: "M4 7h16v10H4zM8 11h.01M12 11h.01M16 11h.01M8 14h8",
   out: "M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10",

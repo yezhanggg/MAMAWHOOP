@@ -29,7 +29,6 @@ const DAYS_LOADED = 90;
 const RANGES = [7, 14, 30, 90] as const;
 type Range = (typeof RANGES)[number];
 const REFRESH_MS = 10 * 60 * 1000;
-const SPEEDS = [1, 2, 4] as const;
 
 type View = "loading" | "ready" | "login" | "setup";
 
@@ -45,14 +44,13 @@ const SHORTCUTS: [string, string][] = [
   ["⇧ ← →", "A week back / forward"],
   ["Home", "First day in range"],
   ["L", "Latest day"],
-  ["Space", "Play / pause the time-lapse"],
   ["I", "Inspect recovery / close"],
   ["↑ ↓", "Previous / next reading (while inspecting)"],
   ["O", "Open the full charts"],
   ["P", "Put your stats on a photo"],
   ["R", "Refresh from WHOOP"],
   ["?", "This list"],
-  ["Esc", "Stop playback, or close what is open"],
+  ["Esc", "Close what is open"],
 ];
 
 function Mark() {
@@ -89,8 +87,6 @@ export default function BodyLog() {
   const [hoverOrgan, setHoverOrgan] = useState<Organ | null>(null);
   const [inspect, setInspect] = useState<MetricId | null>(null);
   const [sheet, setSheet] = useState<SheetTab | null>(null);
-  const [playing, setPlaying] = useState(false);
-  const [speed, setSpeed] = useState<(typeof SPEEDS)[number]>(1);
   const [keysOpen, setKeysOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
   const [wide, setWide] = useState(false);
@@ -214,33 +210,9 @@ export default function BodyLog() {
     [days, selected, recordedFrom, select],
   );
 
-  /* ---------- time-lapse ---------- */
-
-  const live = useRef({ selected, select, recordedFrom });
-  live.current = { selected, select, recordedFrom };
-  useEffect(() => {
-    if (!playing) return;
-    const timer = setInterval(() => {
-      const next = live.current.recordedFrom(live.current.selected + 1, 1);
-      if (next === null) setPlaying(false);
-      else live.current.select(next);
-    }, 680 / speed);
-    return () => clearInterval(timer);
-  }, [playing, speed]);
-  const togglePlay = useCallback(() => {
-    if (!playing && selected >= latest) {
-      const first = recordedFrom(rangeStart, 1);
-      if (first !== null) select(first);
-    }
-    setPlaying((p) => !p);
-  }, [playing, selected, latest, rangeStart, recordedFrom, select]);
-
   /* ---------- keyboard ---------- */
 
-  const openInspector = useCallback((id: MetricId | null) => {
-    setInspect(id);
-    if (id) setPlaying(false);
-  }, []);
+  const openInspector = useCallback((id: MetricId | null) => setInspect(id), []);
 
   const onKey = useRef<(e: KeyboardEvent) => void>(() => {});
   onKey.current = (e) => {
@@ -252,7 +224,6 @@ export default function BodyLog() {
       else if (keysOpen) setKeysOpen(false);
       else if (sheet) setSheet(null);
       else if (inspect) setInspect(null);
-      else if (playing) setPlaying(false);
       else return;
       e.preventDefault();
       return;
@@ -269,11 +240,7 @@ export default function BodyLog() {
       const first = recordedFrom(rangeStart, 1);
       if (first !== null) select(first);
     } else if (key === "l") select(latest);
-    else if (key === " ") {
-      // leave Space alone when a button has focus, so it still presses that button
-      if (target && target.tagName === "BUTTON") return;
-      togglePlay();
-    } else if (key === "i") openInspector(inspect ? null : "recovery");
+    else if (key === "i") openInspector(inspect ? null : "recovery");
     else if (key === "o") setSheet(inspect ? metricById(inspect).tab : "recovery");
     else if (key === "p") setShareOpen(true);
     else if (key === "r") load(true);
@@ -510,35 +477,24 @@ export default function BodyLog() {
       />
     </>
   );
+  // Two actions, side by side, large enough to read at a glance.
   const toolbar = (
-    <div className="bl-toolbar">
-      {!wide && (
-        <div className="bl-toolbar-group">
-          <span className="bl-eyebrow">Compare against the last</span>
-          {rangeControl}
-        </div>
-      )}
-      <div className="bl-toolbar-group bl-toolbar-play">
-        <button className="bl-pill" onClick={togglePlay} aria-pressed={playing}>
-          <Icon name={playing ? "pause" : "play"} />
-          {playing ? "Pause" : "Time-lapse"}
-        </button>
-        <button
-          className="bl-pill bl-pill-mono"
-          onClick={() => setSpeed(SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length])}
-          aria-label={`Playback speed ${speed} times. Press to change.`}
-        >
-          {speed}×
-        </button>
-        <button className="bl-pill" onClick={() => setShareOpen(true)} aria-label="Put your stats on a photo">
-          <Icon name="photo" />
-          Photo
-        </button>
-        <button className="bl-pill bl-pill-ink" onClick={() => setSheet(SHEET_TABS[0].id)}>
-          <Icon name="charts" />
-          Open charts
-        </button>
-      </div>
+    <div className="bl-actions">
+      <button className="bl-action" onClick={() => setSheet(SHEET_TABS[0].id)}>
+        <Icon name="charts" />
+        Charts
+      </button>
+      <button className="bl-action" onClick={() => setShareOpen(true)} aria-label="Put your stats on a photo">
+        <Icon name="photo" />
+        Photo
+      </button>
+    </div>
+  );
+  // On a phone the range switch sits with the readings it changes.
+  const rangeRow = !wide && (
+    <div className="bl-range-row">
+      <span className="bl-eyebrow">Compare with the last</span>
+      {rangeControl}
     </div>
   );
   const advice = (
@@ -564,7 +520,6 @@ export default function BodyLog() {
     <div
       className="bl"
       data-wide={wide || undefined}
-      data-playing={playing || undefined}
       style={{ "--zone": zoneColor.base, "--zone-hi": zoneColor.hi } as React.CSSProperties}
     >
       <div className="bl-ambient" aria-hidden="true" />
@@ -656,6 +611,7 @@ export default function BodyLog() {
                 </section>
                 {toolbar}
                 {advice}
+                {rangeRow}
                 <section className="bl-cards" aria-label="Readings">
                   {leftCol}
                   {rightCol}
