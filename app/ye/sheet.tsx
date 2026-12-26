@@ -25,11 +25,10 @@ export const SHEET_TABS: { id: SheetTab; label: string }[] = [
   { id: "vitals", label: "Vitals" },
 ];
 
-/** Panel titles are sentences that say what the chart shows. */
-function Panel({ span, eyebrow, title, children }: { span: number; eyebrow: string; title: string; children: React.ReactNode }) {
+/** One chart, named plainly. */
+function Panel({ span, title, children }: { span: number; title: string; children: React.ReactNode }) {
   return (
     <article className="bl-panel bl-chart-panel" style={{ "--span": span } as React.CSSProperties}>
-      <span className="bl-eyebrow">{eyebrow}</span>
       <h3>{title}</h3>
       {children}
     </article>
@@ -58,67 +57,67 @@ export function Sheet({
       <section className="bl-sheet" role="dialog" aria-modal="true" aria-label="Charts">
         <header className="bl-sheet-head">
           <div>
-            <span className="bl-eyebrow">Charts · last {n} days</span>
-            <h2>Everything in the range, laid out</h2>
+            <h2>Charts</h2>
+            <span className="bl-eyebrow">Last {n} days</span>
           </div>
-          <IconButton name="close" label="Close the charts (Esc)" onClick={onClose} />
+          <IconButton name="close" label="Close" onClick={onClose} />
           <Segmented options={SHEET_TABS} value={tab} onChange={onTab} label="Chart group" />
         </header>
         <div className="bl-sheet-body" ref={body} key={tab}>
           {tab === "recovery" && (
             <>
-              <Panel span={12} eyebrow="Day by day" title="Recovery sets the day, strain spends it">
+              <Panel span={12} title="Recovery and strain">
                 <RecoveryAndStrain />
               </Panel>
-              <Panel span={7} eyebrow="Calendar" title="Your range in colour">
+              <Panel span={7} title="Calendar">
                 <RecoveryCalendar />
               </Panel>
-              <Panel span={5} eyebrow="By weekday" title="Your week has a shape">
+              <Panel span={5} title="By weekday">
                 <WeekShape />
               </Panel>
             </>
           )}
           {tab === "sleep" && (
             <>
-              <Panel span={12} eyebrow="Stages per night" title="How each night was built">
+              <Panel span={12} title="Sleep stages">
                 <SleepStages />
               </Panel>
-              <Panel span={5} eyebrow="On average" title="A typical night">
+              <Panel span={5} title="Typical night">
                 <TypicalNight />
               </Panel>
-              <Panel span={7} eyebrow="Lights out to up" title="When you actually slept">
+              <Panel span={7} title="Bedtime to wake">
                 <SleepWindow />
               </Panel>
             </>
           )}
           {tab === "training" && (
             <>
-              <Panel span={7} eyebrow="Workout log" title="Every session, newest first">
+              <Panel span={7} title="Workouts">
                 <WorkoutLog />
               </Panel>
-              <Panel span={5} eyebrow="Activity mix" title="Where the time goes">
+              <Panel span={5} title="Activity mix">
                 <ActivityMix />
               </Panel>
-              <Panel span={5} eyebrow="Strain against recovery" title="How hard you go at each recovery level">
+              <Panel span={5} title="Strain by recovery">
                 <StrainByZone />
               </Panel>
             </>
           )}
           {tab === "vitals" && (
             <>
-              <Panel span={6} eyebrow="Heart rate variability" title="HRV: higher than usual means more recovered">
+              <Panel span={6} title="HRV">
                 <VitalLine metric={metricById("hrv")} />
               </Panel>
-              <Panel span={6} eyebrow="Resting heart rate" title="Resting heart rate: lower than usual is a good sign">
+              <Panel span={6} title="Resting heart rate">
                 <VitalLine metric={metricById("rhr")} />
               </Panel>
-              <Panel span={6} eyebrow="Respiratory rate" title="Breathing barely moves, so a jump stands out">
+              <Panel span={6} title="Respiratory rate">
                 <VitalLine metric={metricById("respiration")} />
               </Panel>
-              <Panel span={6} eyebrow="Blood oxygen" title="Blood oxygen holds a narrow band">
+              <Panel span={6} title="Blood oxygen">
                 <VitalLine metric={metricById("spo2")} />
               </Panel>
-              <Panel span={12} eyebrow="Skin temperature" title="Skin temperature against your own usual">
+              <Panel span={12} title="Skin temperature">
                 <VitalLine metric={metricById("skin")} />
               </Panel>
             </>

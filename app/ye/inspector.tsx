@@ -3,7 +3,8 @@
 import { useEffect, useRef } from "react";
 import { MiniRing, Ticker, metricWords } from "./cards";
 import type { Day, Metric, MetricId, SheetTab } from "./model";
-import { METRICS, ORGAN_NAMES, dayLabel, deltaTone, fmtValue, metricColor, stats, valuesOf } from "./model";
+import { METRICS, dayLabel, deltaTone, fmtValue, metricColor, stats, valuesOf } from "./model";
+import { Icon, IconButton } from "./ui";
 
 interface Props {
   metric: Metric;
@@ -16,7 +17,7 @@ interface Props {
   onCharts: (tab: SheetTab) => void;
 }
 
-/** A reading, opened up: where today sits in the range, how it has moved, and what goes with it. */
+/** One reading, opened up: the number, where it sits in the range, and how it has moved. */
 export function Inspector({ metric, days, selected, rangeDays, rangeLabel, onClose, onMetric, onCharts }: Props) {
   const panel = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -35,135 +36,114 @@ export function Inspector({ metric, days, selected, rangeDays, rangeLabel, onClo
   const span = s ? s.max - s.min || 1 : 1;
   const pos = (v: number) => (s ? Math.max(0, Math.min(100, ((v - s.min) / span) * 100)) : 50);
   const delta = value !== null && s ? value - s.mean : null;
-  const tone = delta === null ? "flat" : deltaTone(metric, delta);
+  const deltaText = delta === null ? null : fmtValue(metric, Math.abs(delta));
+  const flat = deltaText !== null && Number(deltaText.replace(/,/g, "")) === 0;
 
-  // trend: the range as a line, the selected day marked
+  // trend: the range as a line over a wash of its colour, the selected day marked
   const known = series.map((v, i) => (v === null ? null : { v, i })).filter((p) => p !== null);
   const tx = (i: number) => (series.length < 2 ? 50 : (i / (series.length - 1)) * 100);
-  const ty = (v: number) => 100 - pos(v) * 0.84 - 8;
-  const path = known.map((p, k) => `${k ? "L" : "M"}${tx(p.i).toFixed(2)} ${ty(p.v).toFixed(2)}`).join("");
+  const ty = (v: number) => 100 - pos(v) * 0.8 - 10;
+  const line = known.map((p, k) => `${k ? "L" : "M"}${tx(p.i).toFixed(2)} ${ty(p.v).toFixed(2)}`).join("");
+  const area = known.length > 1 ? `${line}L${tx(known[known.length - 1].i).toFixed(2)} 100L${tx(known[0].i).toFixed(2)} 100Z` : "";
   const selInRange = rangeDays.findIndex((d) => d.i === selected);
 
   return (
-    <aside
-      ref={panel}
-      className="bl-inspector bl-panel"
-      data-side={metric.side}
-      role="dialog"
-      aria-label={`${metric.name} details`}
-      tabIndex={-1}
-    >
+    <aside ref={panel} className="bl-inspector bl-panel" role="dialog" aria-modal="true" aria-label={metric.name} tabIndex={-1}>
       <header>
-        <span className="bl-eyebrow">
-          <i style={{ background: color.base }} aria-hidden="true" />
-          {ORGAN_NAMES[metric.organ]} · {day ? dayLabel(day) : ""}
-        </span>
-        <button className="bl-icon" onClick={onClose} aria-label="Close details">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M6 6l12 12M18 6L6 18" />
-          </svg>
-        </button>
+        <span className="bl-eyebrow">{day ? dayLabel(day) : ""}</span>
+        <IconButton name="close" label="Close" onClick={onClose} />
       </header>
 
       <div className="bl-insp-head">
         <div>
-          <h2>{metric.name}</h2>
+          <h2>
+            <i style={{ background: color.base }} aria-hidden="true" />
+            {metric.name}
+          </h2>
           <p className="bl-insp-num">
             <Ticker value={value} digits={metric.digits} />
             {metric.unit && <small>{metric.unit}</small>}
           </p>
-          {words && <p className="bl-insp-words">{words}</p>}
+          <p className="bl-insp-words">
+            {words && <span>{words}</span>}
+            {delta !== null && deltaText !== null && !flat && (
+              <b data-tone={deltaTone(metric, delta)}>
+                {delta > 0 ? "+" : "−"}
+                {deltaText} vs avg
+              </b>
+            )}
+          </p>
         </div>
-        {metric.ringMax && <MiniRing frac={(value ?? 0) / metric.ringMax} color={color.base} size={72} />}
+        {metric.ringMax && <MiniRing frac={(value ?? 0) / metric.ringMax} color={color.base} size={76} />}
       </div>
 
-      {s && s.n >= 2 ? (
+      {s && s.n >= 2 && (
         <>
           <section>
-            <h3 className="bl-eyebrow">Where it sits in the last {rangeLabel.replace("-day", " days")}</h3>
+            <h3 className="bl-eyebrow">{rangeLabel} range</h3>
             <div className="bl-rangebar">
-              <span
-                className="bl-rangebar-band"
-                style={{ left: `${pos(s.mean - s.sd)}%`, right: `${100 - pos(s.mean + s.sd)}%` }}
-              />
-              <span className="bl-rangebar-avg" style={{ left: `${pos(s.mean)}%` }} />
               {value !== null && (
-                <span className="bl-rangebar-dot" style={{ left: `${pos(value)}%`, background: color.hi }} />
+                <>
+                  <span
+                    className="bl-rangebar-fill"
+                    style={{ width: `${pos(value)}%`, background: `linear-gradient(90deg, transparent, ${color.base})` }}
+                  />
+                  <span className="bl-rangebar-dot" style={{ left: `${pos(value)}%`, background: color.hi }} />
+                </>
               )}
+              <span className="bl-rangebar-avg" style={{ left: `${pos(s.mean)}%` }} />
             </div>
             <div className="bl-rangebar-ends">
               <span>Low {fmtValue(metric, s.min)}</span>
               <span>Avg {fmtValue(metric, s.mean)}</span>
               <span>High {fmtValue(metric, s.max)}</span>
             </div>
-            {delta !== null &&
-              (Number(fmtValue(metric, Math.abs(delta)).replace(/,/g, "")) === 0 ? (
-                <p className="bl-insp-delta">Right on the {rangeLabel} average.</p>
-              ) : (
-                <p className="bl-insp-delta">
-                  <b data-tone={tone}>
-                    {delta > 0 ? "+" : "−"}
-                    {fmtValue(metric, Math.abs(delta))} {metric.unit}
-                  </b>{" "}
-                  against the {rangeLabel} average
-                  {metric.good === null ? ". Neither direction is good or bad for this one." : "."}
-                </p>
-              ))}
           </section>
 
           <section>
             <h3 className="bl-eyebrow">Trend</h3>
             <div className="bl-trend">
               <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-                <line className="bl-trend-avg" x1="0" x2="100" y1={ty(s.mean)} y2={ty(s.mean)} vectorEffect="non-scaling-stroke" />
+                <defs>
+                  <linearGradient id={`bl-trend-${metric.id}`} x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0" stopColor={color.base} stopOpacity="0.38" />
+                    <stop offset="1" stopColor={color.base} stopOpacity="0" />
+                  </linearGradient>
+                </defs>
+                {area && <path d={area} fill={`url(#bl-trend-${metric.id})`} />}
                 {known.length > 1 && (
-                  <path d={path} fill="none" stroke={color.base} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+                  <path d={line} fill="none" stroke={color.hi} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
                 )}
               </svg>
               {selInRange >= 0 && value !== null && (
-                <span
-                  className="bl-trend-dot"
-                  style={{ left: `${tx(selInRange)}%`, top: `${ty(value)}%`, background: color.hi }}
-                />
+                <span className="bl-trend-dot" style={{ left: `${tx(selInRange)}%`, top: `${ty(value)}%`, background: color.hi }} />
               )}
-            </div>
-            <div className="bl-rangebar-ends">
-              <span>{dayLabel(rangeDays[0])}</span>
-              <span>{dayLabel(rangeDays[rangeDays.length - 1])}</span>
             </div>
           </section>
         </>
-      ) : (
-        <section>
-          <p className="bl-insp-note">Not enough readings in this range to compare against yet.</p>
-        </section>
       )}
-
-      <p className="bl-insp-note">{metric.note}</p>
 
       {related.length > 0 && (
-        <section>
-          <h3 className="bl-eyebrow">Also from the {ORGAN_NAMES[metric.organ].toLowerCase()}</h3>
-          <ul className="bl-related">
-            {related.map((m) => (
-              <li key={m.id}>
-                <button onClick={() => onMetric(m.id)}>
-                  <span>{m.name}</span>
-                  <b>
-                    {fmtValue(m, day?.d ? m.get(day.d) : null)} <small>{m.unit}</small>
-                  </b>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </section>
+        <ul className="bl-related">
+          {related.map((m) => (
+            <li key={m.id}>
+              <button onClick={() => onMetric(m.id)}>
+                <span>
+                  <i style={{ background: metricColor(m, day?.d ?? null).base }} aria-hidden="true" />
+                  {m.name}
+                </span>
+                <b>
+                  {fmtValue(m, day?.d ? m.get(day.d) : null)} <small>{m.unit}</small>
+                </b>
+              </button>
+            </li>
+          ))}
+        </ul>
       )}
 
-      <button className="bl-pill bl-pill-ink" onClick={() => onCharts(metric.tab)}>
-        Open the charts
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M5 12h14M13 6l6 6-6 6" />
-        </svg>
+      <button className="bl-action" onClick={() => onCharts(metric.tab)}>
+        <Icon name="charts" />
+        Charts
       </button>
     </aside>
   );

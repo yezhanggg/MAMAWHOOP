@@ -187,7 +187,7 @@ export function OrbitCard({ metric, days, selected, rangeDays, rangeLabel, state
       onPointerLeave={() => onHover(false)}
       onFocus={() => onHover(true)}
       onBlur={() => onHover(false)}
-      aria-label={`${metric.name}: ${fmtValue(metric, value)} ${metric.unit}. Open details.`}
+      aria-label={`${metric.name}: ${fmtValue(metric, value)} ${metric.unit}`}
     >
       <span className="bl-eyebrow">
         <i style={{ background: color.base }} aria-hidden="true" />

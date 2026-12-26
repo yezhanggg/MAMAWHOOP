@@ -336,7 +336,7 @@ export default function BodyLog() {
           <Figure scan zone={{ base: C.green, hi: C.greenHi }} bpm={null} rpm={null} focus={null} onOrgan={() => {}} onHover={() => {}} />
         </div>
         <p className="bl-eyebrow" role="status">
-          Calibrating body scan
+          Loading
         </p>
       </div>
     );
@@ -350,20 +350,13 @@ export default function BodyLog() {
         <h1>Body Log</h1>
         {view === "setup" ? (
           <>
-            <p>The WHOOP keys aren&apos;t set on this site yet. Follow the steps in the README, then reload.</p>
-            <a className="bl-pill" href="/ye?demo=1">
-              See it with sample data
-            </a>
+            <p>WHOOP keys not set</p>
           </>
         ) : (
           <>
-            <p>Your WHOOP data, drawn around one body. Sign in once and it opens straight to today.</p>
             {loginError && <p className="bl-banner bl-banner-error">{loginError}</p>}
             <a className="bl-pill bl-pill-ink" href="/api/auth/login?next=/ye">
               Sign in with WHOOP
-            </a>
-            <a className="bl-link" href="/ye?demo=1">
-              See it with sample data
             </a>
           </>
         )}
@@ -377,18 +370,16 @@ export default function BodyLog() {
   const zone = d?.recovery != null ? ZONES[zoneOf(d.recovery)] : null;
   const zoneColor = zone ? { base: zone.base, hi: zone.hi } : { base: C.ink3, hi: C.ink2 };
   const hoverDay = hover !== null ? days[hover] : null;
+  // on a wide screen the status line names whatever the pointer is over, and is empty otherwise
   const statusHover = hoverDay
     ? `${dayLabel(hoverDay)} · ${hoverDay.d?.recovery != null ? `recovery ${hoverDay.d.recovery}%` : "no recovery score"}`
     : hoverMetric
-      ? metricById(hoverMetric).note
+      ? metricById(hoverMetric).name
       : hoverOrgan
-        ? `${ORGAN_NAMES[hoverOrgan]} · press to open ${metricById(ORGAN_METRIC[hoverOrgan]).name.toLowerCase()}`
-        : wide
-          ? "The rings show this day's recovery, sleep and strain. Press ? for shortcuts."
-          : "The rings show this day's recovery, sleep and strain. Tap a number or a card to open it.";
+        ? ORGAN_NAMES[hoverOrgan]
+        : "";
   const updated = data ? new Date(data.fetchedAt) : null;
   const clock = updated ? `${String(updated.getHours()).padStart(2, "0")}:${String(updated.getMinutes()).padStart(2, "0")}` : "";
-  const recordedCount = days.filter((x) => x.d).length;
 
   const rangeControl = (
     <Segmented
@@ -493,19 +484,19 @@ export default function BodyLog() {
   // On a phone the range switch sits with the readings it changes.
   const rangeRow = !wide && (
     <div className="bl-range-row">
-      <span className="bl-eyebrow">Compare with the last</span>
+      <span className="bl-eyebrow">Compare</span>
       {rangeControl}
     </div>
   );
-  const advice = (
-    <p className="bl-status-advice">
+  const advice = zone && (
+    <p className="bl-advice">
       <i style={{ background: zoneColor.base }} aria-hidden="true" />
-      {zone ? zone.advice : "No recovery score for this day."}
+      {zone.advice}
     </p>
   );
   const source = (
     <div className="bl-status-source">
-      WHOOP API · {recordedCount} of {n} days recorded · updated {clock}
+      Updated {clock}
       {!wide && !demo && (
         <form action="/api/auth/logout?next=/ye" method="post">
           <button className="bl-link" type="submit">
@@ -557,11 +548,11 @@ export default function BodyLog() {
           </div>
         </header>
 
-        {demo && <p className="bl-banner">Sample data, not a real person&apos;s.</p>}
+        {demo && <p className="bl-banner">Sample data</p>}
         {error && <p className="bl-banner bl-banner-error">{error}</p>}
 
         {n === 0 ? (
-          <p className="bl-banner">WHOOP has no days on record for this account yet. Wear the band overnight and refresh.</p>
+          <p className="bl-banner">No data yet</p>
         ) : (
           <>
             {wide ? (
@@ -570,7 +561,6 @@ export default function BodyLog() {
                   className="bl-stage"
                   ref={stageRef}
                   aria-label="Body and readings"
-                  data-inspect={inspect ? metricById(inspect).side : undefined}
                   onPointerMove={(e) => {
                     if (e.pointerType !== "mouse") return;
                     const box = e.currentTarget.getBoundingClientRect();
@@ -609,17 +599,14 @@ export default function BodyLog() {
                 <section className="bl-stage" ref={stageRef} aria-label="Body">
                   {centerCol}
                 </section>
-                {toolbar}
                 {advice}
+                {toolbar}
                 {rangeRow}
                 <section className="bl-cards" aria-label="Readings">
                   {leftCol}
                   {rightCol}
                 </section>
-                <footer className="bl-status">
-                  <p className="bl-status-hover">{statusHover}</p>
-                  {source}
-                </footer>
+                <footer className="bl-status">{source}</footer>
                 {inspector}
               </>
             )}

@@ -46,21 +46,21 @@ export const ZONES: Record<Zone, { name: string; range: string; base: string; hi
     range: "67–100",
     base: C.green,
     hi: C.greenHi,
-    advice: "Primed. Your body can take a hard session today.",
+    advice: "Ready to push",
   },
   yellow: {
     name: "Steady",
     range: "34–66",
     base: C.yellow,
     hi: C.yellowHi,
-    advice: "Steady. Train as usual and keep something in reserve.",
+    advice: "Train as usual",
   },
   red: {
     name: "Run down",
     range: "0–33",
     base: C.red,
     hi: C.redHi,
-    advice: "Run down. Keep it light and get to bed early.",
+    advice: "Take it easy",
   },
 };
 export const zoneOf = (recovery: number): Zone => (recovery >= 67 ? "green" : recovery >= 34 ? "yellow" : "red");
@@ -315,15 +315,26 @@ export const ORGAN_NAMES: Record<Organ, string> = {
 export const fmtValue = (m: Metric, v: number | null) =>
   v === null ? "—" : v.toLocaleString("en-US", { minimumFractionDigits: m.digits, maximumFractionDigits: m.digits });
 
-/** The colour a reading wears on its card: its data colour, or ink when it has none. */
+/** Readings without a zone or data colour of their own each get a steady accent. */
+const ACCENT: Partial<Record<MetricId, { base: string; hi: string }>> = {
+  respiration: { base: "#4aa3ff", hi: "#8cc6ff" },
+  spo2: { base: "#2cc6b8", hi: "#7fe6dc" },
+  hrv: { base: "#ff6fa5", hi: "#ff9cc0" },
+  rhr: { base: "#ff7a59", hi: "#ffa58c" },
+  energy: { base: "#ff9f43", hi: "#ffc37a" },
+  skin: { base: "#d9b08c", hi: "#f0d2b6" },
+};
+
+/** The colour a reading wears everywhere it appears. */
 export function metricColor(m: Metric, d: DayData | null): { base: string; hi: string } {
-  if (m.organ === "heart" && m.id === "recovery" && d?.recovery != null) {
+  if (m.id === "recovery") {
+    if (d?.recovery == null) return { base: C.ink2, hi: C.ink };
     const z = ZONES[zoneOf(d.recovery)];
     return { base: z.base, hi: z.hi };
   }
   if (m.id === "sleep") return { base: C.violet, hi: C.violetHi };
   if (m.id === "strain" || m.id === "workouts") return { base: C.cyan, hi: C.cyanHi };
-  return { base: C.ink2, hi: C.ink };
+  return ACCENT[m.id] ?? { base: C.ink2, hi: C.ink };
 }
 
 /* ---------- statistics ---------- */

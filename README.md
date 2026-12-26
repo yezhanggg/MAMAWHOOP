@@ -29,10 +29,10 @@ Each page shows the data of whoever is signed in **in that browser**. Each perso
 
 <img src="docs/bodylog.jpg" alt="Body Log on a wide screen, with sample data" width="720">
 
-- **The figure.** A front-facing body with six organs: brain, heart, lungs, metabolism, skin, muscle. The heart beats at the day's resting heart rate and the lungs breathe at its respiratory rate. Press an organ to open its reading.
+- **The figure.** A front-facing body with six organs: brain, heart, lungs, metabolism, skin, muscle. The heart beats at the day's resting heart rate, the body breathes at its respiratory rate, a pulse travels out from the heart and a light runs round the outline. Tap the body and it takes a deep breath; tap an organ and it flares, then opens its reading.
 - **Three rings and three big figures.** Round the body, three rings fill with the selected day's recovery, sleep and strain. The same three numbers sit large underneath. They show that one day, not history; the arrows in the top bar move between days.
 - **Ten readings.** Sleep, respiration, blood oxygen, energy and workouts on one side; recovery, HRV, resting heart rate, skin temperature and strain on the other. Each shows the day's figure, a ring or a 14-day spark, the difference from the range average, and a badge when it is the 14-day high or low. On a wide screen a beam ties each card to its organ.
-- **Inspector.** Press a card to see where the value sits in the range, its trend and the related readings.
+- **Reading card.** Tap a number, a card or an organ for a centred card: the value, where it sits in the range, its trend and related readings.
 - **Charts.** Four groups: recovery, sleep, training, vitals.
 - **Photo.** Choose one of your own photos and the day's sleep, recovery and strain are drawn on top as three rings. Drag to place them, set their size, and save. On a phone the save button opens the share sheet, where Save Image puts the picture in the photo album. The photo never leaves the device.
 - **Range.** 7, 14, 30 or 90 days. The page loads 90 days from Whoop (about 20 requests; the limit is 100 a minute) and refreshes every 10 minutes while open.

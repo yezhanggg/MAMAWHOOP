@@ -128,7 +128,7 @@ export function Share({ day, dayName, onClose }: { day: DayData | null; dayName:
       setScale(1);
       setStatus(null);
     };
-    next.onerror = () => setStatus("That file couldn't be opened as a picture. Try a JPEG or PNG.");
+    next.onerror = () => setStatus("Can't open that file");
     next.src = url;
   };
 
@@ -172,18 +172,18 @@ export function Share({ day, dayName, onClose }: { day: DayData | null; dayName:
       // On a phone this opens the share sheet, where "Save Image" puts it in the photo album.
       if (navigator.canShare?.({ files: [file] })) {
         await navigator.share({ files: [file] });
-        setStatus("Shared. If you chose Save Image, it's in your photo album.");
+        setStatus(null);
       } else {
         const link = document.createElement("a");
         link.href = URL.createObjectURL(blob);
         link.download = file.name;
         link.click();
         setTimeout(() => URL.revokeObjectURL(link.href), 4000);
-        setStatus("Saved to your downloads.");
+        setStatus("Saved");
       }
     } catch (e) {
       // closing the share sheet without choosing anything is not an error
-      if (!(e instanceof DOMException && e.name === "AbortError")) setStatus("Couldn't save the picture. Please try again.");
+      if (!(e instanceof DOMException && e.name === "AbortError")) setStatus("Couldn't save. Try again.");
     } finally {
       setSaving(false);
     }
@@ -194,11 +194,8 @@ export function Share({ day, dayName, onClose }: { day: DayData | null; dayName:
       <div className="bl-scrim" onClick={onClose} />
       <section className="bl-share bl-panel" role="dialog" aria-modal="true" aria-label="Put your stats on a photo">
         <header>
-          <div>
-            <span className="bl-eyebrow">Photo · {dayName}</span>
-            <h2>Your day on a photo</h2>
-          </div>
-          <IconButton name="close" label="Close (Esc)" onClick={onClose} />
+          <h2>Photo upload</h2>
+          <IconButton name="close" label="Close" onClick={onClose} />
         </header>
 
         {img ? (
@@ -225,7 +222,6 @@ export function Share({ day, dayName, onClose }: { day: DayData | null; dayName:
                 onPointerCancel={() => (drag.current = null)}
               />
             </div>
-            <p className="bl-share-hint">Drag on the photo to move the stats.</p>
             <label className="bl-share-size">
               <span className="bl-eyebrow">Size</span>
               <input
@@ -240,20 +236,19 @@ export function Share({ day, dayName, onClose }: { day: DayData | null; dayName:
             <div className="bl-share-actions">
               <label className="bl-pill">
                 <Icon name="photo" />
-                Change photo
+                Change
                 <input type="file" accept="image/*" hidden onChange={(e) => choose(e.target.files?.[0])} />
               </label>
               <button className="bl-pill bl-pill-ink" onClick={save} disabled={saving}>
                 <Icon name="save" />
-                {saving ? "Saving…" : "Save picture"}
+                {saving ? "Saving…" : "Save"}
               </button>
             </div>
           </>
         ) : (
           <label className="bl-share-drop">
             <Icon name="photo" />
-            <b>Choose a photo</b>
-            <span>Your sleep, recovery and strain for {dayName} go on top. You can move them before saving.</span>
+            <b>Choose photo</b>
             <input type="file" accept="image/*" hidden onChange={(e) => choose(e.target.files?.[0])} />
           </label>
         )}

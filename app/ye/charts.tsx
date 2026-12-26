@@ -22,6 +22,7 @@ import {
   fmtClockMinutes,
   fmtDuration,
   fmtValue,
+  metricColor,
   monthName,
   stats,
   strainBand,
@@ -224,7 +225,7 @@ const noReading = (day: Day): TipRow[] | null => (day.d ? null : [{ value: "—"
 export function RecoveryAndStrain() {
   return (
     <>
-      <p className="bl-plot-title">Recovery, %</p>
+      <p className="bl-plot-title">Recovery</p>
       <DayPlot
         height={170}
         max={100}
@@ -253,7 +254,7 @@ export function RecoveryAndStrain() {
           })
         }
       </DayPlot>
-      <p className="bl-plot-title">Day strain, 0–21</p>
+      <p className="bl-plot-title">Strain</p>
       <DayPlot
         height={150}
         max={21}
@@ -366,7 +367,7 @@ export function RecoveryCalendar() {
           ? `${dayLabel(hovered)} · ${
               hovered.d?.recovery == null ? "no recovery score" : `${hovered.d.recovery}% · ${ZONES[zoneOf(hovered.d.recovery)].name}`
             }`
-          : "Brighter squares are higher scores. Point at a day to read it."}
+          : ""}
       </p>
       <ZoneLegend />
     </div>
@@ -479,7 +480,7 @@ export function SleepStages() {
 export function TypicalNight() {
   const { days } = useContext(ChartContext);
   const nights = days.filter((d) => d.d?.stages);
-  if (nights.length < 2) return <p className="bl-chart-read">This needs two or more recorded nights.</p>;
+  if (nights.length < 2) return <p className="bl-chart-read">Not enough nights yet</p>;
   const mean = (pick: (d: Day) => number | null) => stats(nights.map(pick))?.mean ?? null;
   const parts = STAGES.map((s) => ({ ...s, min: mean((d) => d.d!.stages![s.id]) ?? 0 }));
   const total = parts.reduce((a, p) => a + p.min, 0) || 1;
@@ -527,7 +528,6 @@ export function TypicalNight() {
           </li>
         ))}
       </ul>
-      <p className="bl-chart-read">Averaged over {nights.length} nights.</p>
     </div>
   );
 }
@@ -591,7 +591,7 @@ export function HrZoneLegend() {
       {HR_ZONES.map((color, z) => (
         <li key={z}>
           <i style={{ background: color }} />
-          {z === 0 ? "Below zone 1" : `Zone ${z}`}
+          {z === 0 ? "Rest" : `Z${z}`}
         </li>
       ))}
     </ul>
@@ -602,7 +602,7 @@ export function WorkoutLog() {
   const { days, onSelect } = useContext(ChartContext);
   const [all, setAll] = useState(false);
   const sessions = days.flatMap((day) => (day.d?.workouts ?? []).map((w) => ({ day, w }))).reverse();
-  if (sessions.length === 0) return <p className="bl-chart-read">No workouts recorded in this range.</p>;
+  if (sessions.length === 0) return <p className="bl-chart-read">No workouts</p>;
   const shown = all ? sessions : sessions.slice(0, 8);
   return (
     <>
@@ -639,7 +639,7 @@ export function WorkoutLog() {
       <HrZoneLegend />
       {sessions.length > 8 && (
         <button className="bl-pill" onClick={() => setAll((v) => !v)}>
-          {all ? "Show fewer" : `Show all ${sessions.length}`}
+          {all ? "Less" : `All ${sessions.length}`}
         </button>
       )}
     </>
@@ -657,7 +657,7 @@ export function ActivityMix() {
       totals.set(name, { min: t.min + w.durationMin, count: t.count + 1 });
     }
   const rows = [...totals.entries()].sort((a, b) => b[1].min - a[1].min).slice(0, 8);
-  if (rows.length === 0) return <p className="bl-chart-read">No workouts recorded in this range.</p>;
+  if (rows.length === 0) return <p className="bl-chart-read">No workouts</p>;
   const max = rows[0][1].min;
   return (
     <ul className="bl-hbars">
@@ -701,13 +701,12 @@ export function StrainByZone() {
                   <b>{s.mean.toFixed(1)}</b> · {s.n} days
                 </>
               ) : (
-                "needs 2+ days"
+                "—"
               )}
             </span>
           </li>
         ))}
       </ul>
-      <p className="bl-chart-read">Average day strain on days in each recovery zone, on the 0–21 scale. An average, not a cause.</p>
     </>
   );
 }
@@ -719,7 +718,8 @@ export function VitalLine({ metric }: { metric: Metric }) {
   const { days } = useContext(ChartContext);
   const values = valuesOf(days, metric);
   const s = stats(values);
-  if (!s || s.n < 2) return <p className="bl-chart-read">This needs two or more readings.</p>;
+  if (!s || s.n < 2) return <p className="bl-chart-read">Not enough readings yet</p>;
+  const color = metricColor(metric, null);
   const pad = Math.max((s.max - s.min) * 0.08, metric.digits === 0 ? 1 : 0.1);
   const ticks = roundTicks(s.min - pad, s.max + pad);
   const min = ticks[0];
@@ -753,24 +753,38 @@ export function VitalLine({ metric }: { metric: Metric }) {
             open = true;
           });
           const last = values.map((v) => v !== null).lastIndexOf(true);
+          // each unbroken stretch of the line gets a wash of colour beneath it
+          const runs: { d: string; x0: string; x1: string }[] = [];
+          values.forEach((v, k) => {
+            if (v === null) return;
+            const x = f.x(k).toFixed(1);
+            const point = `${x} ${f.y(v).toFixed(1)}`;
+            const current = runs[runs.length - 1];
+            if (current && values[k - 1] != null) {
+              current.d += `L${point}`;
+              current.x1 = x;
+            } else runs.push({ d: `M${point}`, x0: x, x1: x });
+          });
           return (
             <>
-              <rect
-                className="bl-sigma"
-                x={f.left}
-                width={f.right - f.left}
-                y={f.y(Math.min(max, s.mean + s.sd))}
-                height={Math.max(0, f.y(Math.max(min, s.mean - s.sd)) - f.y(Math.min(max, s.mean + s.sd)))}
-              />
+              <defs>
+                <linearGradient id={`bl-vital-${metric.id}`} x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stopColor={color.base} stopOpacity="0.3" />
+                  <stop offset="1" stopColor={color.base} stopOpacity="0" />
+                </linearGradient>
+              </defs>
+              {runs.map((run, r) => (
+                <path key={r} className="bl-fade" d={`${run.d}L${run.x1} ${f.bottom}L${run.x0} ${f.bottom}Z`} fill={`url(#bl-vital-${metric.id})`} />
+              ))}
               <line className="bl-refline" x1={f.left} x2={f.right} y1={f.y(s.mean)} y2={f.y(s.mean)} />
-              <path className="bl-line bl-fade" d={segments.join("")} />
+              <path className="bl-line bl-fade" d={segments.join("")} style={{ stroke: color.hi }} />
               {values.map((v, k) =>
                 v !== null && values.length <= 31 ? (
-                  <circle key={k} cx={f.x(k)} cy={f.y(v)} r="2" fill={C.ink2} />
+                  <circle key={k} cx={f.x(k)} cy={f.y(v)} r="2" fill={color.hi} />
                 ) : null,
               )}
               {last >= 0 && (
-                <circle cx={f.x(last)} cy={f.y(values[last]!)} r="4" fill={C.ink} stroke={C.surface} strokeWidth="2" />
+                <circle cx={f.x(last)} cy={f.y(values[last]!)} r="4" fill={color.hi} stroke={C.surface} strokeWidth="2" />
               )}
             </>
           );
@@ -779,11 +793,7 @@ export function VitalLine({ metric }: { metric: Metric }) {
       <ul className="bl-legend">
         <li>
           <i className="bl-key-dash" />
-          Average {fmtValue(metric, s.mean)} {metric.unit}
-        </li>
-        <li>
-          <i className="bl-key-band" />
-          Usual range, ±1σ
+          Avg {fmtValue(metric, s.mean)} {metric.unit}
         </li>
       </ul>
     </>

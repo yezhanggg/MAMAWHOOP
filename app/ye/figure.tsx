@@ -1,5 +1,6 @@
 "use client";
 
+import { useRef, useState } from "react";
 import type { MetricId, Organ } from "./model";
 import { C, ORGAN_NAMES } from "./model";
 
@@ -49,12 +50,19 @@ const HALF =
 
 const MIRROR = "translate(200 0) scale(-1 1)";
 
+/** Where the pulse travels from the heart: up to the head, down an arm, down a leg. */
+const VEINS = {
+  head: "M100 120 L100 66 L100 42",
+  arm: "M101 118 C113 100 133 92 145 101 C151 120 152 152 154.500 190 L158 240",
+  leg: "M100 126 L100 205 C104 218 117 226 120 250 L120.500 312 L119 404",
+};
+
 interface Props {
-  /** colour of the day's recovery zone: tints the heart, the scan and the core glow */
+  /** colour of the day's recovery zone: tints the heart, the pulse and the glow */
   zone: { base: string; hi: string };
   /** resting heart rate: the heart beats at it */
   bpm: number | null;
-  /** breaths a minute: the lungs breathe at it */
+  /** breaths a minute: the body breathes at it */
   rpm: number | null;
   /** the organ in focus, if any; the others dim */
   focus: Organ | null;
@@ -64,34 +72,75 @@ interface Props {
   scan?: boolean;
 }
 
+const calm = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
 export function Figure({ zone, bpm, rpm, focus, onOrgan, onHover, scan = false }: Props) {
+  const svg = useRef<SVGSVGElement>(null);
+  // each tap gets a number, so the ripple can replay
+  const [burst, setBurst] = useState(0);
+  const [lit, setLit] = useState<Organ | null>(null);
+
+  /** A tap anywhere on the body: it takes a deep breath and lights up. */
+  const breatheIn = () => {
+    if (calm()) return;
+    setBurst((b) => b + 1);
+    svg.current?.animate(
+      [{ transform: "scale(1)" }, { transform: "scale(1.06)", offset: 0.38 }, { transform: "scale(1)" }],
+      { duration: 1500, easing: "cubic-bezier(0.16, 1, 0.3, 1)" },
+    );
+  };
+  /** A tap on an organ: it flares first, then its reading opens. */
+  const press = (organ: Organ) => {
+    if (calm()) return onOrgan(organ);
+    setLit(organ);
+    breatheIn();
+    window.setTimeout(() => {
+      setLit(null);
+      onOrgan(organ);
+    }, 340);
+  };
+
   const state = (organ: Organ) => (focus === null ? "idle" : focus === organ ? "active" : "dim");
-  const hit = (organ: Organ) => ({
+  const organ = (id: Organ, color: string) => ({
+    className: "bl-organ",
+    "data-state": state(id),
+    "data-lit": lit === id || undefined,
+    style: { color },
+  });
+  const hit = (id: Organ) => ({
     role: "button" as const,
     tabIndex: 0,
-    "aria-label": `${ORGAN_NAMES[organ]}: open its reading`,
+    "aria-label": ORGAN_NAMES[id],
     className: "bl-hit",
-    onClick: () => onOrgan(organ),
+    onClick: (e: React.MouseEvent) => {
+      e.stopPropagation();
+      press(id);
+    },
     onKeyDown: (e: React.KeyboardEvent) => {
       if (e.key === "Enter" || e.key === " ") {
         e.preventDefault();
         e.stopPropagation();
-        onOrgan(organ);
+        onOrgan(id);
       }
     },
-    onPointerEnter: () => onHover(organ),
+    onPointerEnter: () => onHover(id),
     onPointerLeave: () => onHover(null),
   });
-  const beat = bpm ? `${(60 / bpm).toFixed(2)}s` : "1.1s";
+  const beatSeconds = bpm ? 60 / bpm : 1.1;
+  const beat = `${beatSeconds.toFixed(2)}s`;
   const breath = rpm ? `${(60 / rpm).toFixed(2)}s` : "4s";
+  // the pulse takes two beats to reach the hands and feet
+  const flow = (delay: number) => ({ animationDuration: `${(beatSeconds * 2).toFixed(2)}s`, animationDelay: `${delay}s` });
 
   return (
     <svg
+      ref={svg}
       className="bl-figure"
       viewBox={`0 0 ${FIGURE_BOX.w} ${FIGURE_BOX.h}`}
       role="group"
-      aria-label="Body figure with six organs"
+      aria-label="Body"
       data-skin={state("skin")}
+      style={{ color: zone.hi }}
     >
       <defs>
         <path id="bl-half" d={HALF} />
@@ -105,7 +154,7 @@ export function Figure({ zone, bpm, rpm, focus, onOrgan, onHover, scan = false }
           <stop offset="1" stopColor={C.ink} stopOpacity="0.03" />
         </linearGradient>
         <radialGradient id="bl-core" cx="0.5" cy="0.5" r="0.5">
-          <stop offset="0" stopColor={zone.base} stopOpacity="0.32" />
+          <stop offset="0" stopColor={zone.base} stopOpacity="0.45" />
           <stop offset="1" stopColor={zone.base} stopOpacity="0" />
         </radialGradient>
         <linearGradient id="bl-scan" x1="0" y1="0" x2="0" y2="1">
@@ -115,94 +164,124 @@ export function Figure({ zone, bpm, rpm, focus, onOrgan, onHover, scan = false }
         </linearGradient>
       </defs>
 
-      {/* silhouette */}
-      <g className="bl-body">
-        <use href="#bl-half" fill="url(#bl-body-fill)" />
-        <use href="#bl-half" transform={MIRROR} fill="url(#bl-body-fill)" />
-      </g>
+      {/* the whole body rises and falls with the breath */}
+      <g className="bl-live" style={{ animationDuration: breath }}>
+        {/* silhouette: tap it and it takes a deep breath */}
+        <g className="bl-body" onClick={breatheIn}>
+          <use href="#bl-half" fill="url(#bl-body-fill)" />
+          <use href="#bl-half" transform={MIRROR} fill="url(#bl-body-fill)" />
+        </g>
 
-      {/* what shows through the skin */}
-      <g clipPath="url(#bl-body-clip)">
-        <ellipse className="bl-core" cx="100" cy="128" rx="62" ry="78" fill="url(#bl-core)" />
-        {scan && <rect className="bl-scanline" x="20" y="-70" width="160" height="70" fill="url(#bl-scan)" />}
-      </g>
+        {/* what shows through the skin: a glow in the chest and the pulse moving outward */}
+        <g clipPath="url(#bl-body-clip)" className="bl-inside">
+          <ellipse className="bl-core" cx="100" cy="128" rx="62" ry="78" fill="url(#bl-core)" style={{ animationDuration: beat }} />
+          <g className="bl-veins">
+            <path className="bl-vein" d={VEINS.head} />
+            <path className="bl-flow" d={VEINS.head} pathLength={100} style={flow(0)} />
+            {[undefined, MIRROR].map((t, side) => (
+              <g key={t ?? "r"} transform={t}>
+                <path className="bl-vein" d={VEINS.arm} />
+                <path className="bl-flow" d={VEINS.arm} pathLength={100} style={flow(side * 0.12)} />
+                <path className="bl-vein" d={VEINS.leg} />
+                <path className="bl-flow" d={VEINS.leg} pathLength={100} style={flow(0.2 + side * 0.12)} />
+              </g>
+            ))}
+          </g>
+          {scan && <rect className="bl-scanline" x="20" y="-70" width="160" height="70" fill="url(#bl-scan)" />}
+        </g>
 
-      <g className="bl-outline">
-        <use href="#bl-half" />
-        <use href="#bl-half" transform={MIRROR} />
-      </g>
+        <g className="bl-outline">
+          <use href="#bl-half" />
+          <use href="#bl-half" transform={MIRROR} />
+        </g>
+        {/* a light that runs round the outline */}
+        <g className="bl-trace">
+          <path d={HALF} pathLength={100} />
+          <path d={HALF} pathLength={100} transform={MIRROR} />
+        </g>
 
-      {/* muscle: the thighs */}
-      <g className="bl-organ" data-state={state("muscle")} style={{ color: C.cyanHi }}>
-        {[undefined, MIRROR].map((t) => (
-          <g key={t ?? "r"} transform={t}>
-            <path className="o-fill" d="M108.5 246 C106.5 264 107.5 286 111.5 306 L126 306 C130 288 133.500 264 132.500 246 Z" />
+        {/* muscle: the thighs */}
+        <g {...organ("muscle", C.cyanHi)}>
+          {[undefined, MIRROR].map((t) => (
+            <g key={t ?? "r"} transform={t} className="bl-flex">
+              <path className="o-fill" d="M108.500 246 C106.500 264 107.500 286 111.500 306 L126 306 C130 288 133.500 264 132.500 246 Z" />
+              <path
+                className="o-line"
+                d="M113.500 250 C112 266 112.500 286 115 301 M120.500 248 C120.500 266 120.500 286 120.500 303 M127.500 250 C128.500 266 127 286 125 301"
+              />
+            </g>
+          ))}
+          <circle {...hit("muscle")} cx="80" cy="276" r="17" />
+          <circle {...hit("muscle")} cx="120" cy="276" r="17" />
+        </g>
+
+        {/* metabolism: a flame at the core */}
+        <g {...organ("metabolism", "#ffc37a")}>
+          <g className="bl-flicker">
             <path
-              className="o-line"
-              d="M113.500 250 C112 266 112.500 286 115 301 M120.500 248 C120.500 266 120.500 286 120.500 303 M127.500 250 C128.500 266 127 286 125 301"
+              className="o-fill"
+              d="M100 156 C104 162 109 166 108 173.500 C107.300 179.500 103.500 182.500 100 182.500 C96.500 182.500 92.700 179.500 92 173.500 C91.600 169.500 94 167.500 95 164.500 C96.500 166.500 97.200 167.200 98 167.200 C98 163 99 159 100 156 Z"
+            />
+            <circle className="o-dot" cx="100" cy="175.500" r="2.200" />
+          </g>
+          <circle {...hit("metabolism")} cx="100" cy="170" r="14" />
+        </g>
+
+        {/* lungs: they breathe at the night's respiratory rate */}
+        <g {...organ("lungs", "#8cc6ff")}>
+          <path className="o-line" d="M100 87 V100.500 M100 100.500 L96.500 104.500 M100 100.500 L103.500 104.500" />
+          <g className="bl-breathe" style={{ animationDuration: breath }}>
+            <path className="o-fill" d="M96.500 103 C93 100 87 105 84 114 C81 123 80 135 81.500 141.500 C84 145 92 142.500 96.500 138 Z" />
+            <path className="o-fill" d="M103.500 103 C107 100 113 105 116 114 C119 123 120 135 118.500 141.500 C116 145 108 142.500 103.500 138 Z" />
+          </g>
+          <ellipse {...hit("lungs")} cx="88" cy="122" rx="10" ry="22" />
+          <ellipse {...hit("lungs")} cx="113" cy="134" rx="8" ry="11" />
+        </g>
+
+        {/* heart: it beats at the day's resting heart rate */}
+        <g {...organ("heart", zone.hi)}>
+          <circle className="bl-ripple" cx="106" cy="124" r="9" style={{ animationDuration: beat }} />
+          <circle className="bl-ripple" cx="106" cy="124" r="9" style={{ animationDuration: beat, animationDelay: `${(beatSeconds * 0.3).toFixed(2)}s` }} />
+          <g className="bl-beat" style={{ animationDuration: beat }}>
+            <path
+              className="o-heart"
+              d="M106 119.500 c-1.800 -3.800 -7.600 -3 -7.600 1.800 c0 4.600 5.400 7.400 7.600 10.400 c2.200 -3 7.600 -5.800 7.600 -10.400 c0 -4.800 -5.800 -5.600 -7.600 -1.800 z"
             />
           </g>
-        ))}
-        <circle {...hit("muscle")} cx="80" cy="276" r="17" />
-        <circle {...hit("muscle")} cx="120" cy="276" r="17" />
-      </g>
+          <circle {...hit("heart")} cx="106" cy="124" r="11" />
+        </g>
 
-      {/* metabolism: the core */}
-      <g className="bl-organ" data-state={state("metabolism")} style={{ color: C.ink }}>
-        <path
-          className="o-fill"
-          d="M100 156 C104 162 109 166 108 173.500 C107.300 179.500 103.500 182.500 100 182.500 C96.500 182.500 92.700 179.500 92 173.500 C91.600 169.500 94 167.500 95 164.500 C96.500 166.500 97.200 167.200 98 167.200 C98 163 99 159 100 156 Z"
-        />
-        <circle className="o-dot" cx="100" cy="175.500" r="2.200" />
-        <circle {...hit("metabolism")} cx="100" cy="170" r="14" />
-      </g>
-
-      {/* lungs: they breathe at the night's respiratory rate */}
-      <g className="bl-organ" data-state={state("lungs")} style={{ color: C.ink2 }}>
-        <path className="o-line" d="M100 87 V100.500 M100 100.500 L96.500 104.500 M100 100.500 L103.500 104.500" />
-        <g className="bl-breathe" style={{ animationDuration: breath }}>
-          <path className="o-fill" d="M96.500 103 C93 100 87 105 84 114 C81 123 80 135 81.500 141.500 C84 145 92 142.500 96.500 138 Z" />
+        {/* brain */}
+        <g {...organ("brain", C.violetHi)}>
           <path
             className="o-fill"
-            d="M103.500 103 C107 100 113 105 116 114 C119 123 120 135 118.500 141.500 C116 145 108 142.500 103.500 138 Z"
+            d="M100 21.500 C93 19.500 86.500 24.500 87 31 C84 35 86 42.500 92 44 C95 46 98 46 100 44.500 C102 46 105 46 108 44 C114 42.500 116 35 113 31 C113.500 24.500 107 19.500 100 21.500 Z"
           />
-        </g>
-        <ellipse {...hit("lungs")} cx="88" cy="122" rx="10" ry="22" />
-        <ellipse {...hit("lungs")} cx="113" cy="134" rx="8" ry="11" />
-      </g>
-
-      {/* heart: it beats at the day's resting heart rate */}
-      <g className="bl-organ" data-state={state("heart")} style={{ color: zone.hi }}>
-        <g className="bl-beat" style={{ animationDuration: beat }}>
           <path
-            className="o-heart"
-            d="M106 119.500 c-1.800 -3.800 -7.600 -3 -7.600 1.800 c0 4.600 5.400 7.400 7.600 10.400 c2.200 -3 7.600 -5.800 7.600 -10.400 c0 -4.800 -5.800 -5.600 -7.600 -1.800 z"
+            className="o-line bl-think"
+            d="M100 22.500 V44 M93 27 q3.500 3 0.500 6.500 M107 27 q-3.500 3 -0.500 6.500 M90.500 37.500 q3.500 -0.500 5 2.500 M109.500 37.500 q-3.500 -0.500 -5 2.500"
           />
+          <circle {...hit("brain")} cx="100" cy="33" r="17" />
         </g>
-        <circle className="bl-ripple" cx="106" cy="124" r="9" style={{ animationDuration: beat }} />
-        <circle {...hit("heart")} cx="106" cy="124" r="11" />
+
+        {/* skin: read at the wrist */}
+        <g {...organ("skin", "#f0d2b6")}>
+          <circle className="o-dot" cx="154.500" cy="192" r="2.200" />
+          <circle className="o-ring" cx="154.500" cy="192" r="5.500" />
+          <circle className="bl-ripple" cx="154.500" cy="192" r="5.500" style={{ animationDuration: "3.2s" }} />
+          <circle {...hit("skin")} cx="154.500" cy="192" r="13" />
+        </g>
       </g>
 
-      {/* brain */}
-      <g className="bl-organ" data-state={state("brain")} style={{ color: C.violetHi }}>
-        <path
-          className="o-fill"
-          d="M100 21.500 C93 19.500 86.500 24.500 87 31 C84 35 86 42.500 92 44 C95 46 98 46 100 44.500 C102 46 105 46 108 44 C114 42.500 116 35 113 31 C113.500 24.500 107 19.500 100 21.500 Z"
-        />
-        <path
-          className="o-line"
-          d="M100 22.500 V44 M93 27 q3.500 3 0.500 6.500 M107 27 q-3.500 3 -0.500 6.500 M90.500 37.500 q3.500 -0.500 5 2.500 M109.500 37.500 q-3.500 -0.500 -5 2.500"
-        />
-        <circle {...hit("brain")} cx="100" cy="33" r="17" />
-      </g>
-
-      {/* skin: read at the wrist */}
-      <g className="bl-organ" data-state={state("skin")} style={{ color: C.ink }}>
-        <circle className="o-dot" cx="154.500" cy="192" r="2.200" />
-        <circle className="o-ring" cx="154.500" cy="192" r="5.500" />
-        <circle className="bl-ripple" cx="154.500" cy="192" r="5.500" style={{ animationDuration: "3.2s" }} />
-        <circle {...hit("skin")} cx="154.500" cy="192" r="13" />
-      </g>
+      {/* the answer to a tap: two rings spread from the chest and the outline flashes */}
+      {burst > 0 && (
+        <g key={burst} className="bl-burst" aria-hidden="true">
+          <circle cx="100" cy="124" r="30" />
+          <circle cx="100" cy="124" r="30" style={{ animationDelay: "0.16s" }} />
+          <use href="#bl-half" />
+          <use href="#bl-half" transform={MIRROR} />
+        </g>
+      )}
     </svg>
   );
 }
