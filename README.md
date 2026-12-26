@@ -30,16 +30,16 @@ Each page shows the data of whoever is signed in **in that browser**. Each perso
 <img src="docs/bodylog.jpg" alt="Body Log on a wide screen, with sample data" width="720">
 
 - **The figure.** A front-facing body with six organs: brain, heart, lungs, metabolism, skin, muscle. The heart beats at the day's resting heart rate and the lungs breathe at its respiratory rate. Press an organ to open its reading.
-- **The day dial.** Every loaded day is a bar round the body. Click a bar or drag round the ring to move through days. It can show recovery, sleep performance, day strain or HRV.
+- **Three rings and three big figures.** Round the body, three rings fill with the selected day's recovery, sleep and strain. The same three numbers sit large underneath. They show that one day, not history; the arrows in the top bar move between days.
 - **Ten readings.** Sleep, respiration, blood oxygen, energy and workouts on one side; recovery, HRV, resting heart rate, skin temperature and strain on the other. Each shows the day's figure, a ring or a 14-day spark, the difference from the range average, and a badge when it is the 14-day high or low. On a wide screen a beam ties each card to its organ.
 - **Inspector.** Press a card to see where the value sits in the range, its trend and the related readings.
 - **Charts.** Four groups: recovery, sleep, training, vitals.
 - **Time-lapse.** Plays the days forward at 1×, 2× or 4×.
 - **Photo.** Choose one of your own photos and the day's sleep, recovery and strain are drawn on top as three rings. Drag to place them, set their size, and save. On a phone the save button opens the share sheet, where Save Image puts the picture in the photo album. The photo never leaves the device.
 - **Range.** 7, 14, 30 or 90 days. The page loads 90 days from Whoop (about 20 requests; the limit is 100 a minute) and refreshes every 10 minutes while open.
-- **Keyboard.** ← → days, ⇧ ← → weeks, 1–4 dial, Space time-lapse, I inspect, O charts, R refresh, ? for the full list.
+- **Keyboard.** ← → days, ⇧ ← → weeks, Space time-lapse, I inspect, O charts, P photo, R refresh, ? for the full list.
 
-Below 1000px wide the body sits on top and the readings form a grid beneath it.
+Below 1000px wide the body and the three big figures sit on top and the other seven readings form a grid beneath.
 
 `/ye` has its own name, icon and web-app manifest (`public/bodylog/manifest.webmanifest`, start address `/ye`), so **Add to Home Screen** from `/ye` installs Body Log and opens `/ye`, while the same action on `/` installs mom's page. Sign in once inside each installed app: an iPhone keeps a home-screen app's sign-in separate from Safari's.
 

@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { ApiResponse, Dashboard } from "@/lib/types";
 import { OrbitCard, type FocusState } from "./cards";
-import { DIAL_MODES, Dial, dialGeometry, dialReading, type DialMode } from "./dial";
 import { FIGURE_BOX, Figure, HOTSPOTS, ORGAN_METRIC } from "./figure";
 import { Inspector } from "./inspector";
 import {
@@ -20,11 +19,12 @@ import {
   type Organ,
   type SheetTab,
 } from "./model";
+import { BigStats, Rings, headlines, ringGeometry } from "./rings";
 import { Share } from "./share";
 import { SHEET_TABS, Sheet } from "./sheet";
 import { Icon, IconButton, Segmented, useSize } from "./ui";
 
-/** How much history the page asks Whoop for. The dial shows all of it. */
+/** How much history the page asks Whoop for: the charts and the range averages use it. */
 const DAYS_LOADED = 90;
 const RANGES = [7, 14, 30, 90] as const;
 type Range = (typeof RANGES)[number];
@@ -45,7 +45,6 @@ const SHORTCUTS: [string, string][] = [
   ["⇧ ← →", "A week back / forward"],
   ["Home", "First day in range"],
   ["L", "Latest day"],
-  ["1 2 3 4", "Dial: recovery, sleep, strain, HRV"],
   ["Space", "Play / pause the time-lapse"],
   ["I", "Inspect recovery / close"],
   ["↑ ↓", "Previous / next reading (while inspecting)"],
@@ -85,7 +84,6 @@ export default function BodyLog() {
 
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [range, setRange] = useState<Range>(30);
-  const [mode, setMode] = useState<DialMode>("recovery");
   const [hover, setHover] = useState<number | null>(null);
   const [hoverMetric, setHoverMetric] = useState<MetricId | null>(null);
   const [hoverOrgan, setHoverOrgan] = useState<Organ | null>(null);
@@ -271,7 +269,6 @@ export default function BodyLog() {
       const first = recordedFrom(rangeStart, 1);
       if (first !== null) select(first);
     } else if (key === "l") select(latest);
-    else if (key >= "1" && key <= "4") setMode(DIAL_MODES[Number(key) - 1].id);
     else if (key === " ") {
       // leave Space alone when a button has focus, so it still presses that button
       if (target && target.tagName === "BUTTON") return;
@@ -297,10 +294,11 @@ export default function BodyLog() {
   const cardRefs = useRef<Partial<Record<MetricId, HTMLButtonElement | null>>>({});
   const [centerRef, center] = useSize<HTMLDivElement>();
   const size = Math.floor(
-    wide ? Math.min(center.width, 660, Math.max(400, viewport - 236)) : Math.min(center.width, 520),
+    // on a wide screen the three big figures sit under the rings, so leave room for them
+    wide ? Math.min(center.width, 580, Math.max(360, viewport - 346)) : Math.min(center.width, 440),
   );
-  const geometry = dialGeometry(Math.max(size, 1));
-  const figureHeight = Math.max(0, 2.02 * (geometry.base - 14));
+  const geometry = ringGeometry(Math.max(size, 1));
+  const figureHeight = Math.max(0, 2.02 * (geometry.inner - 12));
 
   const [beams, setBeams] = useState<{ id: MetricId; d: string }[]>([]);
   const measureBeams = useCallback(() => {
@@ -411,19 +409,16 @@ export default function BodyLog() {
   const d = day?.d ?? null;
   const zone = d?.recovery != null ? ZONES[zoneOf(d.recovery)] : null;
   const zoneColor = zone ? { base: zone.base, hi: zone.hi } : { base: C.ink3, hi: C.ink2 };
-  const hrvValues = days.map((x) => x.d?.hrv).filter((v): v is number => v != null);
-  const hrvRange = hrvValues.length ? { min: Math.min(...hrvValues), max: Math.max(...hrvValues) } : null;
   const hoverDay = hover !== null ? days[hover] : null;
-  const hoverReading = hoverDay ? dialReading(hoverDay, mode, hrvRange) : null;
   const statusHover = hoverDay
-    ? `${dayLabel(hoverDay)} · ${hoverReading ? hoverReading.text : "no recording"}`
+    ? `${dayLabel(hoverDay)} · ${hoverDay.d?.recovery != null ? `recovery ${hoverDay.d.recovery}%` : "no recovery score"}`
     : hoverMetric
       ? metricById(hoverMetric).note
       : hoverOrgan
         ? `${ORGAN_NAMES[hoverOrgan]} · press to open ${metricById(ORGAN_METRIC[hoverOrgan]).name.toLowerCase()}`
         : wide
-          ? "Drag round the dial to scrub through days. Press ? for shortcuts."
-          : "Drag round the dial to move through days. Tap a card to open it.";
+          ? "The rings show this day's recovery, sleep and strain. Press ? for shortcuts."
+          : "The rings show this day's recovery, sleep and strain. Tap a number or a card to open it.";
   const updated = data ? new Date(data.fetchedAt) : null;
   const clock = updated ? `${String(updated.getHours()).padStart(2, "0")}:${String(updated.getMinutes()).padStart(2, "0")}` : "";
   const recordedCount = days.filter((x) => x.d).length;
@@ -436,7 +431,7 @@ export default function BodyLog() {
       options={RANGES.map((r) => ({ id: String(r), label: `${r}D`, hint: `Compare against the last ${r} days` }))}
     />
   );
-  // Cards sit in orbit: the top and bottom ones lean in to follow the curve of the dial.
+  // Cards sit in orbit: the top and bottom ones lean in to follow the curve of the rings.
   const lean = (row: number) => {
     if (!wide) return 0;
     const dy = (row - 2) * 138;
@@ -462,25 +457,13 @@ export default function BodyLog() {
     />
   );
 
-  const shownDay = hoverDay ?? day;
+  const big = headlines(d);
   const centerCol = (
     <div className="bl-center-col" ref={centerRef}>
       {size > 10 && (
         <div className="bl-orbit" style={{ width: size, height: size }}>
           <div className="bl-dial-wrap">
-            <Dial
-              size={size}
-              days={days}
-              rangeStart={rangeStart}
-              selected={selected}
-              hover={hover}
-              mode={mode}
-              onSelect={(i) => {
-                setPlaying(false);
-                select(i);
-              }}
-              onHover={setHover}
-            />
+            <Rings size={size} items={big} />
           </div>
           <div
             className="bl-figure-wrap"
@@ -496,19 +479,18 @@ export default function BodyLog() {
               onHover={setHoverOrgan}
             />
           </div>
-          <div className="bl-dial-label" style={{ top: geometry.R - (geometry.base + geometry.tip) / 2 }}>
-            <span className="bl-eyebrow">{shownDay ? dayLabel(shownDay).split(" ")[0] : ""}</span>
-            <b>{shownDay ? dayLabel(shownDay).split(" ").slice(1).join(" ") : ""}</b>
-          </div>
         </div>
       )}
+      <BigStats items={big} onOpen={openInspector} />
     </div>
   );
+  // On a phone the three big figures already show sleep, recovery and strain, so their cards step aside.
+  const inGrid = (id: MetricId) => wide || !big.some((s) => s.id === id);
   const leftCol = (
-    <div className="bl-col bl-col-left">{METRICS.filter((m) => m.side === "left").map((m, row) => card(m.id, row))}</div>
+    <div className="bl-col bl-col-left">{METRICS.filter((m) => m.side === "left" && inGrid(m.id)).map((m, row) => card(m.id, row))}</div>
   );
   const rightCol = (
-    <div className="bl-col bl-col-right">{METRICS.filter((m) => m.side === "right").map((m, row) => card(m.id, row))}</div>
+    <div className="bl-col bl-col-right">{METRICS.filter((m) => m.side === "right" && inGrid(m.id)).map((m, row) => card(m.id, row))}</div>
   );
   const inspector = inspect && (
     <>
@@ -530,15 +512,6 @@ export default function BodyLog() {
   );
   const toolbar = (
     <div className="bl-toolbar">
-      <div className="bl-toolbar-group">
-        <span className="bl-eyebrow">Dial shows</span>
-        <Segmented
-          label="What the dial shows"
-          value={mode}
-          onChange={setMode}
-          options={DIAL_MODES.map((m, i) => ({ id: m.id, label: m.name, hint: `Press ${i + 1}` }))}
-        />
-      </div>
       {!wide && (
         <div className="bl-toolbar-group">
           <span className="bl-eyebrow">Compare against the last</span>
